@@ -1,0 +1,9 @@
+{
+  "appId": "com.mundodela.app",
+  "appName": "O Mundo Dela",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#111a28"
+  }
+}

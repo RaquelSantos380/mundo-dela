@@ -39,50 +39,97 @@ h2{font-weight:normal;margin:0 0 8px;color:#f0dfc7}label{display:block;color:#b9
 </main>
 <script>
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');let W=960,H=540, girl={x:480,y:385,tx:480,ty:385,phase:0}, rain=[],last=0,sceneTime=0;
-function resize(){const r=canvas.getBoundingClientRect();canvas.width=Math.max(480,Math.floor(r.width*.75));canvas.height=Math.max(320,Math.floor(r.height*.75));W=canvas.width;H=canvas.height;rain=Array.from({length:150},()=>({x:Math.random()*W,y:Math.random()*H,s:2+Math.random()*4,v:2+Math.random()*3}));}
+function resize(){const r=canvas.getBoundingClientRect();canvas.width=Math.max(320,Math.floor(r.width*.72));canvas.height=Math.max(480,Math.floor(r.height*.72));W=canvas.width;H=canvas.height;if(!girl.placed){girl.x=girl.tx=W*.52;girl.y=girl.ty=H*.70;girl.placed=true;}rain=Array.from({length:190},()=>({x:Math.random()*W,y:Math.random()*H,s:2+Math.random()*4,v:2+Math.random()*3}));}
 window.addEventListener('resize',resize);resize();
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
-function drawGirl(x,y,t){let bob=Math.sin(t*.003)*1.4; // shadow
-rect(x-14,y+21,28,5,'#080d16aa'); // legs
-rect(x-8,y+10+bob,6,13,'#252b3b');rect(x+2,y+10+bob,6,13,'#252b3b');
-rect(x-12,y-9+bob,24,24,'#252c3d'); // hoodie
-rect(x-15,y-18+bob,30,17,'#30394b');rect(x-12,y-26+bob,24,15,'#3c4658'); // hood
-rect(x-8,y-23+bob,16,10,'#6b554d');rect(x-6,y-19+bob,3,3,'#e4d9c9');rect(x+3,y-19+bob,3,3,'#e4d9c9');
-rect(x-9,y-29+bob,18,5,'#252d3c');}
-function frame(t){ctx.clearRect(0,0,W,H);let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#111d31');sky.addColorStop(.62,'#243044');sky.addColorStop(1,'#182535');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-// horizonte: lago escuro ao fundo e margem com árvores em camadas
-rect(0,H*.57,W,H*.43,'#172536');
-rect(0,H*.635,W,H*.365,'#111e2b');
-rect(0,H*.755,W,H*.245,'#1a2934');
-for(let layer=0;layer<3;layer++){
-  for(let i=0;i<25;i++){
-    let x=i*W/24+(layer%2)*11, base=H*(.61+layer*.045), h=(42+(i*17%58))*(layer===0?.8:1);
-    rect(x,base-h,13+layer*5,h,'#0d1926');
-    rect(x-7,base-h+16,27+layer*4,17+layer*3,'#122131');
-    rect(x-3,base-h+31,21+layer*3,14,'#101d2a');
-  }
+function drawGirl(x,y,t){
+  const bob=Math.sin(t*.004)*1.2;
+  // sombra projetada na relva
+  rect(x-10,y+9,22,6,'#08131b66');
+  // pequena figura de capuz vista de cima, com o rosto voltado para a frente do mapa
+  rect(x-7,y-3+bob,5,12,'#222c39');rect(x+3,y-3+bob,5,12,'#222c39');
+  rect(x-11,y-13+bob,22,19,'#303b4c');
+  rect(x-13,y-18+bob,26,14,'#465365');
+  rect(x-10,y-22+bob,20,10,'#594b4a');
+  rect(x-7,y-18+bob,14,5,'#c3a28e');
+  rect(x-5,y-17+bob,3,2,'#e8d8c4');rect(x+3,y-17+bob,3,2,'#e8d8c4');
+  rect(x-11,y-24+bob,22,5,'#252e3d');
 }
-// reflexos longos e discretos no lago
-for(let i=0;i<19;i++){let x=(i*71%W), y=H*.68+(i%5)*H*.045;rect(x,y,18+(i%4)*9,1,'#9aa8b51a');}
-// caminho de pedra conduzindo o olhar até a casa e a margem
-ctx.fillStyle='#343b3d';ctx.beginPath();ctx.moveTo(W*.39,H);ctx.lineTo(W*.61,H);ctx.lineTo(W*.535,H*.68);ctx.lineTo(W*.465,H*.68);ctx.closePath();ctx.fill();
-ctx.fillStyle='#59606422';ctx.beginPath();ctx.moveTo(W*.43,H);ctx.lineTo(W*.47,H*.7);ctx.lineTo(W*.49,H*.7);ctx.lineTo(W*.46,H);ctx.closePath();ctx.fill();
-// casa pequena na margem esquerda, com telhado e janela acesa
-rect(W*.105,H*.465,132,112,'#172333');
-ctx.fillStyle='#0b1421';ctx.beginPath();ctx.moveTo(W*.085,H*.47);ctx.lineTo(W*.17,H*.395);ctx.lineTo(W*.255,H*.47);ctx.closePath();ctx.fill();
-rect(W*.125,H*.505,34,43,'#c29b70');rect(W*.131,H*.511,22,31,'#607583');rect(W*.136,H*.516,12,21,'#b5a78b');
-rect(W*.195,H*.51,20,67,'#0d1724');rect(W*.195,H*.51,20,4,'#253143');
-// banco solitário perto da água
-rect(W*.65,H*.665,58,5,'#34414a');rect(W*.66,H*.67,5,17,'#202d38');rect(W*.70,H*.67,5,17,'#202d38');
-// poste de luz com halo quente
-let glow=ctx.createRadialGradient(W*.80,H*.565,2,W*.80,H*.565,70);glow.addColorStop(0,'#d7b27a2c');glow.addColorStop(1,'#d7b27a00');ctx.fillStyle=glow;ctx.fillRect(W*.7,H*.45,W*.2,H*.25);
-rect(W*.795,H*.56,4,53,'#4c4b4a');rect(W*.78,H*.535,31,23,'#a98762');rect(W*.787,H*.542,17,12,'#e8c58e');
-// pequenas pedras e vegetação em primeiro plano
-for(let i=0;i<34;i++){let x=(i*97%W),y=H*.84+(i%6)*H*.025;rect(x,y,3+(i%3),2,'#50606a55');}
-for(const d of rain){d.y+=d.v;d.x-=.7;if(d.y>H){d.y=-5;d.x=Math.random()*W;}rect(d.x,d.y,1,d.s,'#aabbd0a0');}
-girl.phase+=1;let dx=girl.tx-girl.x,dy=girl.ty-girl.y;girl.x+=Math.sign(dx)*Math.min(Math.abs(dx),.45);girl.y+=Math.sign(dy)*Math.min(Math.abs(dy),.35);
-drawGirl(girl.x,girl.y,t);
-requestAnimationFrame(frame)}
+function tree(x,y,s=1,kind=0){
+  // sombra, tronco e copa em camadas de pixels
+  rect(x-10*s,y+8*s,24*s,7*s,'#101b2366');
+  rect(x-3*s,y+1*s,7*s,17*s,'#51483c');
+  const colors=kind===1?['#315b55','#427a69','#6d9b70']:['#244a46','#35675a','#6d9868'];
+  rect(x-17*s,y-19*s,34*s,28*s,colors[0]);
+  rect(x-23*s,y-12*s,46*s,18*s,colors[1]);
+  rect(x-15*s,y-27*s,30*s,17*s,colors[1]);
+  rect(x-10*s,y-30*s,19*s,10*s,colors[2]);
+  rect(x-19*s,y-5*s,9*s,8*s,colors[2]);rect(x+10*s,y-9*s,8*s,8*s,colors[2]);
+  rect(x-12*s,y-18*s,7*s,6*s,'#a6c879');rect(x+4*s,y-23*s,7*s,6*s,'#9fbe70');
+}
+function flower(x,y,col){
+  rect(x-2,y-1,4,4,'#e5c96e');rect(x-5,y-4,4,4,col);rect(x+2,y-4,4,4,col);rect(x-5,y+2,4,4,col);rect(x+2,y+2,4,4,col);
+}
+function house(x,y,s,roof){
+  // sombra e base da casa
+  rect(x-48*s,y+35*s,105*s,12*s,'#10202a55');
+  rect(x-43*s,y-4*s,88*s,42*s,'#d1c5a0');
+  rect(x-39*s,y+1*s,80*s,33*s,'#8b927f');
+  // telhado de duas águas
+  rect(x-53*s,y-15*s,108*s,17*s,roof);
+  ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(x-55*s,y-14*s);ctx.lineTo(x,y-54*s);ctx.lineTo(x+56*s,y-14*s);ctx.closePath();ctx.fill();
+  rect(x-5*s,y-47*s,9*s,31*s,'#f0b66e');
+  rect(x-35*s,y-5*s,27*s,17*s,'#263a49');rect(x-32*s,y-2*s,21*s,11*s,'#8cb1b0');
+  rect(x+11*s,y+4*s,19*s,34*s,'#a6533d');rect(x+15*s,y+8*s,11*s,25*s,'#344653');
+  rect(x+20*s,y+19*s,3*s,3*s,'#e9c47b');
+  rect(x-42*s,y+35*s,86*s,5*s,'#554b40');
+}
+function frame(t){
+  ctx.clearRect(0,0,W,H);
+  // gramado em pixel art: base e manchas de vegetação
+  rect(0,0,W,H,'#55775b');
+  for(let y=0;y<H;y+=24){for(let x=0;x<W;x+=24){
+    let n=(x*13+y*7)%31;
+    if(n<5)rect(x+3,y+5,7,3,'#73906a');
+    else if(n>25)rect(x+12,y+14,5,3,'#3c6555');
+  }}
+  // mata fechada no limite superior, com copas sobrepostas
+  for(let row=0;row<3;row++){
+    for(let i=-1;i<Math.ceil(W/57)+1;i++){
+      tree(i*57+(row%2)*24, row*48+28, .92+(i%3)*.05, (i+row)%5===0?1:0);
+    }
+  }
+  // trilha de terra que liga as pequenas áreas do mapa
+  ctx.fillStyle='#9b8b68';ctx.beginPath();ctx.moveTo(W*.37,H);ctx.lineTo(W*.63,H);ctx.lineTo(W*.58,H*.77);ctx.lineTo(W*.68,H*.61);ctx.lineTo(W*.62,H*.48);ctx.lineTo(W*.52,H*.39);ctx.lineTo(W*.39,H*.4);ctx.lineTo(W*.31,H*.55);ctx.lineTo(W*.39,H*.72);ctx.closePath();ctx.fill();
+  // textura da trilha
+  for(let i=0;i<85;i++){let x=(i*47%W),y=(i*83%H);if(y>H*.39){rect(x,y,3,2,'#c4ae7c55');}}
+  // rio na parte inferior, com margens de pedra
+  rect(0,H*.83,W,H*.17,'#398c9a');
+  rect(0,H*.845,W,H*.155,'#55b6ba');
+  for(let i=0;i<Math.ceil(W/20);i++){
+    rect(i*20,H*.82,18,8,'#344c4d');rect(i*20+5,H*.815,12,5,'#52665d');
+    rect(i*20,H*.965,19,8,'#344c4d');
+  }
+  for(let i=0;i<12;i++){let x=(i*79%W),y=H*.87+(i%4)*H*.022;rect(x,y,16+(i%3)*7,2,'#c4e5d455');}
+  // ponte de madeira atravessando o rio
+  rect(W*.37,H*.815,W*.26,H*.055,'#594936');rect(W*.38,H*.82,W*.24,H*.042,'#c69a5d');
+  for(let i=0;i<7;i++)rect(W*.39+i*W*.033,H*.82,3,H*.043,'#76553d');
+  rect(W*.365,H*.81,7,H*.07,'#a75f42');rect(W*.625,H*.81,7,H*.07,'#a75f42');
+  // duas casas no pequeno povoado
+  house(W*.25,H*.36,.92,'#b8784e');
+  house(W*.76,H*.47,.76,'#a85f4b');
+  // arbustos, pinheiros jovens, flores e pedras
+  for(let i=0;i<13;i++){let x=(i*91+23)%W,y=H*.48+(i%5)*H*.055;tree(x,y,.35+(i%3)*.08,1);}
+  for(let i=0;i<20;i++){let x=(i*67+31)%W,y=H*.56+(i%6)*H*.035;flower(x,y,i%3===0?'#e3a45d':'#d6b96b');}
+  rect(W*.13,H*.70,13,9,'#52636a');rect(W*.14,H*.695,7,5,'#7c8b85');
+  rect(W*.82,H*.72,16,11,'#53646a');rect(W*.825,H*.715,8,5,'#87958a');
+  // chuva em primeiro plano
+  for(const d of rain){d.y+=d.v;d.x-=.7;if(d.y>H){d.y=-5;d.x=Math.random()*W;}rect(d.x,d.y,1,d.s,'#c4d2d58a');}
+  // personagem permanece sobre o chão, no caminho, nunca no céu
+  girl.phase+=1;let dx=girl.tx-girl.x,dy=girl.ty-girl.y;girl.x+=Math.sign(dx)*Math.min(Math.abs(dx),.42);girl.y+=Math.sign(dy)*Math.min(Math.abs(dy),.32);
+  drawGirl(girl.x,girl.y,t);
+  requestAnimationFrame(frame)
+}
 requestAnimationFrame(frame);
 const dialog=document.getElementById('dialog'),line=document.getElementById('line'),sub=document.getElementById('subline');
 function speak(a,b='A chuva preenche o silêncio por alguns instantes.'){line.textContent=a;sub.textContent=b;dialog.classList.remove('hidden')}

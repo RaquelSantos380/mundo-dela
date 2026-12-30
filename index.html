@@ -283,7 +283,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(place==='study'&&x<W*.3&&y<H*.45){setPlace('memory');return;}
   if(place==='bathroom'&&y>H*.82){setPlace('bedroom');return;}
   if(place==='memory'&&y>H*.82){setPlace('study');return;}
-  moveGirlTo(x,y);
+  // Toques em áreas livres não controlam a personagem: ela escolhe seus próprios passeios.
 });
 
 const dialog=document.getElementById('dialog'),line=document.getElementById('line'),sub=document.getElementById('subline');

@@ -285,6 +285,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(place==='memory'&&y>H*.82){setPlace('study');return;}
   // Toques em áreas livres não controlam a personagem: ela escolhe seus próprios passeios.
 });
+requestAnimationFrame(frame);
 
 const dialog=document.getElementById('dialog'),line=document.getElementById('line'),sub=document.getElementById('subline');
 function speak(a,b='A chuva preenche o silêncio por alguns instantes.'){line.textContent=a;sub.textContent=b;dialog.classList.remove('hidden')}

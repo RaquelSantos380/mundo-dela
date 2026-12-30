@@ -40,7 +40,7 @@ h2{font-weight:normal;margin:0 0 8px;color:#f0dfc7}label{display:block;color:#b9
 <script>
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');let W=960,H=540, girl={x:480,y:385,tx:480,ty:385,phase:0}, rain=[],last=0,sceneTime=0;
 function resize(){const r=canvas.getBoundingClientRect();canvas.width=Math.max(320,Math.floor(r.width*.72));canvas.height=Math.max(480,Math.floor(r.height*.72));W=canvas.width;H=canvas.height;if(!girl.placed){girl.x=girl.tx=W*.52;girl.y=girl.ty=H*.70;girl.placed=true;}rain=Array.from({length:190},()=>({x:Math.random()*W,y:Math.random()*H,s:2+Math.random()*4,v:2+Math.random()*3}));}
-window.addEventListener('resize',resize);resize();setPlace('bedroom');
+window.addEventListener('resize',resize);resize();
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 let place='bedroom', roomClock=0, nextWander=0, facing='down';
 function px(x,y,w,h,col){rect(x,y,w,h,col)}

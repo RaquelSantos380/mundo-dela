@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Um lugar para ficar</title>
+<style>
+:root{--ink:#d7d8df;--muted:#9da4b5;--panel:#111827eF;--line:#384253;--warm:#e7c9a0}
+*{box-sizing:border-box}body{margin:0;background:#090f1b;color:var(--ink);font:15px Georgia,serif;overflow:hidden}
+#game{position:relative;width:100vw;height:100dvh;min-height:480px;background:#101b2b;overflow:hidden}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 30%,#050914a8 100%)}
+.top{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
+.brand{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#c2c8d4;text-shadow:0 2px 8px #000}
+.pill,button{font:inherit;color:var(--ink);background:#101827df;border:1px solid #526074;border-radius:8px;padding:9px 12px;cursor:pointer}
+#sound{opacity:.38;background:#111a2a66;border-color:#aebbd022;backdrop-filter:blur(5px);font-size:12px;padding:7px 10px;transition:opacity .3s}#sound:hover{opacity:.9}
+button:hover{background:#263348}button:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+ .actions{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:5px;flex-wrap:wrap;justify-content:center;width:min(96%,720px);opacity:.12;transition:opacity .45s ease;}
+.actions:hover,.actions:focus-within,.actions:active{opacity:.82}
+.actions button{font-size:12px;padding:7px 10px;background:#0d1728a8;border:1px solid #aebbd022;color:#d7dce5a8;backdrop-filter:blur(5px);border-radius:20px;box-shadow:0 2px 12px #0002}
+.actions button:hover{background:#24324888;color:#fff;border-color:#d4dbe344}
+
+.note{position:absolute;left:50%;top:17%;transform:translateX(-50%);width:min(90%,440px);text-align:center;color:#e5e4e4;text-shadow:0 2px 8px #000;pointer-events:none;font-style:italic}
+.dialog{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);width:min(92%,470px);padding:16px 18px;background:#101827ed;border:1px solid #526074;border-radius:12px;box-shadow:0 12px 45px #0009}
+.dialog p{margin:0 0 10px;line-height:1.55}.dialog small{color:#aeb7c6}
+.hidden{display:none!important}.modal{position:absolute;inset:0;background:#050914b8;display:grid;place-items:center;padding:16px}
+.sheet{width:min(94vw,520px);max-height:88dvh;overflow:auto;background:#121b2a;border:1px solid #526074;border-radius:14px;padding:18px;box-shadow:0 20px 70px #000b}
+h2{font-weight:normal;margin:0 0 8px;color:#f0dfc7}label{display:block;color:#b9c1cf;font-size:13px;margin:12px 0 5px}input,textarea{width:100%;padding:10px;border:1px solid #526074;border-radius:7px;background:#0b1220;color:#eee;font:inherit}textarea{min-height:74px;resize:vertical}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}.paper{padding:10px;margin:8px 0;background:#d1c6aa;color:#342f2b;border-radius:3px;font:13px Georgia;box-shadow:2px 3px 0 #0005}.muted{color:#9da4b5;font-size:13px;line-height:1.5}
+#draw{width:100%;height:240px;background:#f1eee5;touch-action:none;border-radius:6px;image-rendering:pixelated}
+@media(max-width:520px){.actions{bottom:13px;gap:4px}.actions button{padding:6px 9px;font-size:11px}.top{top:10px}.note{top:15%}}
+</style></head>
+<body><main id="game"><canvas id="scene"></canvas><div class="vignette"></div>
+<div class="top"><div class="brand">um lugar para ficar</div><button id="sound" aria-label="Ativar sons">♪ Som desligado</button></div>
+<div class="note" id="weatherText">A chuva continua caindo, mesmo quando ninguém está olhando.</div>
+<div class="actions">
+<button data-act="talk">Conversar</button><button data-act="garden">Jardim</button><button data-act="plans">Planos</button><button data-act="draw">Desenhar</button><button data-act="memories">Memórias</button><button data-act="sleep">Descansar</button>
+</div><div id="dialog" class="dialog hidden"><p id="line"></p><small id="subline"></small><div class="row"><button id="closeDialog">Ficar em silêncio</button></div></div>
+<div id="modal" class="modal hidden"><section class="sheet"><h2 id="modalTitle"></h2><div id="modalBody"></div><div class="row"><button id="closeModal">Fechar</button></div></section></div>
+</main>
+<script>
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');let W=960,H=540, girl={x:480,y:385,tx:480,ty:385,phase:0}, rain=[],last=0,sceneTime=0;
+function resize(){const r=canvas.getBoundingClientRect();canvas.width=Math.max(320,Math.floor(r.width*.72));canvas.height=Math.max(480,Math.floor(r.height*.72));W=canvas.width;H=canvas.height;if(!girl.placed){girl.x=girl.tx=W*.52;girl.y=girl.ty=H*.70;girl.placed=true;}rain=Array.from({length:190},()=>({x:Math.random()*W,y:Math.random()*H,s:2+Math.random()*4,v:2+Math.random()*3}));}
+window.addEventListener('resize',resize);resize();
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+let place='bedroom', roomClock=0, nextWander=0, facing='down';
+function px(x,y,w,h,col){rect(x,y,w,h,col)}
+function floorTexture(col1,col2){
+  rect(0,0,W,H,col1);
+  for(let i=0;i<210;i++){let x=(i*83+17)%W,y=(i*47+9)%H;px(x,y,2+(i%3),2,col2);}
+}
+function tree(x,y,s=1,kind=0){
+  const dark=kind?'#274a45':'#203d3d',mid=kind?'#477b68':'#386653',light=kind?'#8dbb7b':'#83a96d';
+  px(x-13*s,y+8*s,27*s,6*s,'#111a1b55');px(x-3*s,y-1*s,7*s,14*s,'#59483b');
+  px(x-17*s,y-17*s,34*s,24*s,dark);px(x-21*s,y-10*s,42*s,16*s,mid);
+  px(x-14*s,y-25*s,28*s,14*s,mid);px(x-9*s,y-29*s,18*s,8*s,light);
+  px(x-15*s,y-15*s,8*s,6*s,'#a4c77a');px(x+6*s,y-21*s,7*s,5*s,'#a4c77a');
+}
+function flower(x,y,col='#d9b777'){
+  px(x-2,y-1,4,4,'#e4c66e');px(x-6,y-4,4,4,col);px(x+2,y-4,4,4,col);px(x-6,y+2,4,4,col);px(x+2,y+2,4,4,col);
+}
+function house(x,y,s,roof){
+  px(x-47*s,y+30*s,96*s,12*s,'#17251f66');
+  px(x-41*s,y-5*s,82*s,39*s,'#d2c3a0');px(x-37*s,y-1*s,74*s,31*s,'#7c8a7c');
+  ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(x-53*s,y-10*s);ctx.lineTo(x,y-49*s);ctx.lineTo(x+53*s,y-10*s);ctx.closePath();ctx.fill();
+  px(x-49*s,y-12*s,98*s,13*s,roof);px(x-5*s,y-43*s,10*s,28*s,'#e0a36c');
+  px(x-31*s,y+1*s,25*s,16*s,'#263b49');px(x-28*s,y+4*s,19*s,10*s,'#8da9a5');
+  px(x+10*s,y+1*s,19*s,33*s,'#a65e46');px(x+14*s,y+5*s,11*s,24*s,'#33434a');px(x+22*s,y+18*s,3*s,3*s,'#e8c27c');
+}
+function drawSprite(x,y,t,dir='down'){
+  const step=Math.sin(t*.012)*2, bob=Math.abs(Math.sin(t*.012))*1.2;
+  // sombra no chão
+  px(x-13,y+15,27,7,'#10131b55');
+  // pernas e sapatos
+  px(x-8,y+3+step,6,12,'#343443');px(x+3,y+3-step,6,12,'#343443');
+  px(x-9,y+12+step,8,4,'#191f2b');px(x+2,y+12-step,8,4,'#191f2b');
+  // mangas e mãos
+  px(x-15,y-7+bob,6,15,'#3d4858');px(x+9,y-7+bob,6,15,'#3d4858');
+  px(x-16,y+5+bob,5,5,'#d0a88f');px(x+11,y+5+bob,5,5,'#d0a88f');
+  // moletom amplo
+  px(x-12,y-13+bob,24,22,'#344153');px(x-10,y-10+bob,20,16,'#465365');
+  px(x-3,y-8+bob,6,10,'#293546');px(x-1,y-6+bob,2,5,'#b1a18f');
+  // capuz e cabelo
+  px(x-13,y-25+bob,26,17,'#403b43');px(x-10,y-30+bob,20,11,'#51434a');
+  px(x-9,y-23+bob,18,12,'#b98d79');px(x-12,y-19+bob,5,12,'#453b42');px(x+7,y-19+bob,5,12,'#453b42');
+  // rosto / olhos variam conforme direção
+  if(dir==='down'){
+    px(x-7,y-19+bob,14,8,'#d5aa91');px(x-5,y-16+bob,3,3,'#34303a');px(x+3,y-16+bob,3,3,'#34303a');
+    px(x-1,y-11+bob,3,1,'#8e5f5b');
+  }else if(dir==='left'){px(x-10,y-19+bob,14,8,'#d5aa91');px(x-9,y-16+bob,3,3,'#34303a');}
+  else if(dir==='right'){px(x-4,y-19+bob,14,8,'#d5aa91');px(x+5,y-16+bob,3,3,'#34303a');}
+  else {px(x-8,y-20+bob,16,9,'#51434a');px(x-5,y-18+bob,10,6,'#d5aa91');}
+  // capuz exterior
+  px(x-15,y-26+bob,5,14,'#293546');px(x+10,y-26+bob,5,14,'#293546');px(x-11,y-32+bob,22,5,'#293546');
+}
+function roomBed(){
+  floorTexture('#3b4148','#45494d');
+  // paredes e rodapé
+  px(0,0,W,H*.15,'#26303c');px(0,H*.14,W,7,'#6a6257');
+  px(0,0,8,H,'#29333d');px(W-8,0,8,H,'#29333d');
+  // papel de parede em painéis suaves
+  for(let x=18;x<W;x+=48)px(x,18,1,H*.12,'#59606a');
+  // tapete
+  px(W*.25,H*.47,W*.5,H*.38,'#6b625c');px(W*.27,H*.49,W*.46,H*.34,'#87796b');
+  for(let x=W*.29;x<W*.7;x+=18)px(x,H*.51,2,H*.3,'#a08f7b');
+  // cama grande no canto esquerdo
+  px(W*.07,H*.24,W*.42,H*.38,'#282d37');px(W*.09,H*.22,W*.38,H*.35,'#8b776d');
+  px(W*.11,H*.25,W*.34,H*.28,'#b0a49a');px(W*.12,H*.26,W*.11,H*.1,'#d2c6b5');
+  px(W*.27,H*.25,W*.17,H*.27,'#536577');px(W*.27,H*.25,W*.17,5,'#758697');
+  // cobertor e dobras
+  px(W*.28,H*.36,W*.15,H*.16,'#465a6b');px(W*.3,H*.38,W*.11,2,'#71808a');
+  // janela com chuva
+  px(W*.61,H*.17,W*.29,H*.27,'#332e2e');px(W*.625,H*.185,W*.26,H*.235,'#172b3b');
+  px(W*.75,H*.185,4,H*.235,'#6e6259');px(W*.625,H*.29,W*.26,3,'#6e6259');
+  for(let i=0;i<22;i++){let x=W*.63+(i*17%(W*.24)),y=H*.2+(i*29%(H*.2));px(x,y,1,6,'#9eb5c044');}
+  // cortina
+  px(W*.59,H*.16,8,H*.3,'#6b5960');px(W*.9,H*.16,8,H*.3,'#6b5960');
+  // mesa de cabeceira e abajur
+  px(W*.47,H*.27,W*.1,H*.1,'#59483c');px(W*.49,H*.23,W*.06,H*.05,'#d6ae78');px(W*.505,H*.21,W*.03,H*.03,'#f1d3a0');
+  // escrivaninha, cadeira e livro
+  px(W*.62,H*.55,W*.25,H*.06,'#6a5141');px(W*.65,H*.61,W*.04,H*.13,'#4a3d35');px(W*.81,H*.61,W*.04,H*.13,'#4a3d35');
+  px(W*.68,H*.52,W*.08,H*.025,'#d2c1a0');px(W*.78,H*.51,W*.045,H*.035,'#87968a');
+  // porta para o corredor
+  px(W*.88,H*.64,W*.09,H*.34,'#493a35');px(W*.895,H*.66,W*.065,H*.3,'#795642');px(W*.94,H*.81,3,4,'#d9b477');
+}
+function roomLiving(){
+  floorTexture('#454448','#505054');px(0,0,W,H*.14,'#28313d');px(0,H*.14,W,6,'#766c5e');
+  // tapete central
+  px(W*.2,H*.36,W*.59,H*.47,'#7b6d60');px(W*.22,H*.38,W*.55,H*.43,'#9b8977');
+  // sofá
+  px(W*.13,H*.22,W*.48,H*.2,'#3e5360');px(W*.15,H*.19,W*.44,H*.15,'#60717a');
+  px(W*.16,H*.2,W*.13,H*.12,'#8b8a80');px(W*.32,H*.2,W*.13,H*.12,'#777e7e');
+  // mesa baixa e caneca
+  px(W*.35,H*.48,W*.3,H*.13,'#604a3c');px(W*.38,H*.5,W*.24,H*.08,'#8d7056');px(W*.55,H*.46,W*.045,H*.045,'#d5c6a5');
+  // estante
+  px(W*.73,H*.18,W*.19,H*.12,'#4b3a32');for(let i=0;i<5;i++)px(W*(.745+i*.033),H*.2,5,H*.07,['#a17b60','#788b87','#b1a17f'][i%3]);
+  // janela e planta
+  px(W*.08,H*.51,W*.13,H*.2,'#1b2c3c');px(W*.14,H*.51,3,H*.2,'#766c5e');px(W*.08,H*.6,W*.13,3,'#766c5e');
+  px(W*.78,H*.58,5,H*.16,'#6a4e3b');tree(W*.80,H*.56,.55,1);
+  // porta
+  px(W*.88,H*.73,W*.09,H*.26,'#493a35');px(W*.9,H*.75,W*.06,H*.23,'#795642');
+}
+function roomGarden(){
+  floorTexture('#385c4b','#52775a');
+  // canteiros
+  px(W*.08,H*.23,W*.34,H*.28,'#5c493c');px(W*.1,H*.25,W*.30,H*.24,'#68764d');
+  for(let i=0;i<14;i++)flower(W*.12+(i%5)*W*.055,H*.29+Math.floor(i/5)*H*.07,['#dcae75','#d7c7a0','#c88d80'][i%3]);
+  // caminho de pedra
+  for(let i=0;i<9;i++){px(W*.43+(i%3)*W*.045,H*.28+Math.floor(i/3)*H*.16,W*.035,H*.07,'#85857a');}
+  // lago e banco
+  px(W*.62,H*.54,W*.28,H*.25,'#284d59');px(W*.64,H*.56,W*.24,H*.21,'#4b8990');
+  px(W*.19,H*.68,W*.2,6,'#5b4637');px(W*.21,H*.69,5,22,'#493b33');px(W*.34,H*.69,5,22,'#493b33');
+  for(let i=0;i<10;i++)tree(W*.08+(i%5)*W*.2,H*.15+Math.floor(i/5)*H*.65,.45+(i%2)*.1,1);
+}
+function roomOutside(){
+  floorTexture('#3d594d','#4e705b');
+  // caminho sinuoso
+  ctx.fillStyle='#8b8069';ctx.beginPath();ctx.moveTo(W*.39,H);ctx.lineTo(W*.62,H);ctx.lineTo(W*.58,H*.65);ctx.lineTo(W*.69,H*.45);ctx.lineTo(W*.61,H*.3);ctx.lineTo(W*.43,H*.3);ctx.lineTo(W*.32,H*.5);ctx.closePath();ctx.fill();
+  for(let i=0;i<17;i++){let x=(i*71)%W,y=(i*53)%H;if(y>H*.3)flower(x,y,'#d2a36c');}
+  for(let row=0;row<3;row++)for(let i=-1;i<Math.ceil(W/55)+1;i++)tree(i*55+(row%2)*20,row*45+20,.75+(i%2)*.1,(i+row)%4===0?1:0);
+  house(W*.25,H*.45,.85,'#a66c52');house(W*.77,H*.55,.68,'#9c5f4c');
+  // lago e ponte ao fundo
+  px(W*.1,H*.77,W*.8,H*.15,'#397d89');px(W*.1,H*.79,W*.8,H*.1,'#58a6a8');
+  px(W*.38,H*.76,W*.25,H*.09,'#a77b4e');for(let i=0;i<7;i++)px(W*.39+i*W*.033,H*.77,3,H*.07,'#694a39');
+}
+function roomChapel(){
+  floorTexture('#34383e','#41434a');px(0,0,W,H*.17,'#222a35');px(W*.18,H*.15,W*.64,H*.05,'#796f62');
+  // bancos de madeira
+  for(let i=0;i<4;i++){let y=H*(.33+i*.14);px(W*.18,y,W*.64,H*.035,'#684f3d');px(W*.2,y+H*.04,W*.6,H*.018,'#3c302a');}
+  // vitral quente
+  px(W*.42,H*.04,W*.16,H*.19,'#6a5d54');px(W*.44,H*.06,W*.12,H*.15,'#8b7862');px(W*.495,H*.06,3,H*.15,'#c2a77b');
+  // velas
+  px(W*.28,H*.25,5,22,'#d7c5a0');px(W*.7,H*.25,5,22,'#d7c5a0');px(W*.27,H*.21,7,6,'#f0c77e');px(W*.69,H*.21,7,6,'#f0c77e');
+}
+function roomKitchen(){
+  floorTexture('#55504a','#625b51');px(0,0,W,H*.15,'#29313b');px(0,H*.15,W,5,'#897c69');
+  // armários superiores e bancada
+  px(W*.08,H*.19,W*.84,H*.18,'#665342');px(W*.1,H*.21,W*.8,H*.13,'#9a8066');
+  for(let i=0;i<5;i++){px(W*(.12+i*.15),H*.22,W*.12,H*.105,'#75604e');px(W*(.13+i*.15),H*.23,W*.1,H*.085,'#92775e');}
+  // pia, torneira e fogão
+  px(W*.22,H*.25,W*.13,H*.05,'#9aa6a0');px(W*.27,H*.23,4,H*.04,'#c2c4ba');
+  px(W*.62,H*.25,W*.17,H*.07,'#30363c');for(let i=0;i<4;i++)px(W*(.65+(i%2)*.07),H*(.27+Math.floor(i/2)*.025),7,5,'#9c8b79');
+  // mesa, cadeiras e xícara
+  px(W*.31,H*.55,W*.38,H*.09,'#72533f');px(W*.34,H*.64,W*.035,H*.13,'#4b3930');px(W*.64,H*.64,W*.035,H*.13,'#4b3930');
+  px(W*.48,H*.52,W*.05,H*.04,'#d5c6aa');px(W*.56,H*.52,W*.04,H*.04,'#c0a77f');
+  // porta
+  px(W*.88,H*.68,W*.09,H*.3,'#493a35');px(W*.9,H*.7,W*.06,H*.27,'#795642');
+}
+function roomStudy(){
+  floorTexture('#41434a','#505158');px(0,0,W,H*.14,'#26303b');px(0,H*.14,W,6,'#786b5c');
+  // estante cheia de livros e caixas
+  px(W*.07,H*.19,W*.23,H*.58,'#59483b');for(let row=0;row<4;row++){px(W*.08,H*(.22+row*.13),W*.21,3,'#b18b63');for(let i=0;i<6;i++)px(W*(.09+i*.032),H*(.24+row*.13),5,H*.085,['#9a6557','#718078','#b6a078','#66778a'][i%4]);}
+  // mesa de escrita e luminária
+  px(W*.42,H*.35,W*.42,H*.09,'#765640');px(W*.45,H*.44,W*.035,H*.2,'#4b3a30');px(W*.78,H*.44,W*.035,H*.2,'#4b3a30');
+  px(W*.51,H*.31,W*.16,H*.04,'#e0d4bb');px(W*.54,H*.29,W*.1,H*.025,'#a68c6c');
+  px(W*.72,H*.27,W*.035,H*.08,'#d2b17e');px(W*.7,H*.25,W*.08,H*.025,'#e5c88e');
+  // papéis de planos espalhados no tapete
+  px(W*.33,H*.66,W*.4,H*.19,'#71675c');for(let i=0;i<6;i++){px(W*(.36+(i%3)*.11),H*(.69+Math.floor(i/3)*.07),W*.08,H*.045,'#c8bda6');px(W*(.37+(i%3)*.11),H*(.705+Math.floor(i/3)*.07),W*.05,2,'#8b857a');}
+}
+function roomBathroom(){
+  floorTexture('#596268','#6d7778');px(0,0,W,H*.15,'#2c3942');px(0,H*.15,W,5,'#a2a9a4');
+  // piso em ladrilhos
+  for(let x=0;x<W;x+=38)px(x,0,1,H,'#aab0aa22');for(let y=0;y<H;y+=38)px(0,y,W,1,'#aab0aa22');
+  // banheira e cortina
+  px(W*.08,H*.31,W*.38,H*.28,'#d0d0c5');px(W*.1,H*.34,W*.34,H*.22,'#8da7a7');px(W*.11,H*.35,W*.32,H*.19,'#b7ceca');
+  px(W*.11,H*.26,W*.32,4,'#a7a69d');for(let i=0;i<8;i++)px(W*(.12+i*.04),H*.27,2,H*.08,'#e4ddd0');
+  // pia, espelho e vaso
+  px(W*.62,H*.25,W*.22,H*.04,'#d2d1c7');px(W*.65,H*.18,W*.16,H*.07,'#8ca0a0');px(W*.7,H*.18,3,H*.07,'#c9d4d1');
+  px(W*.66,H*.57,W*.16,H*.15,'#d1d0c5');px(W*.69,H*.59,W*.1,H*.09,'#8fa5a4');
+  px(W*.86,H*.74,W*.08,H*.2,'#d2d0c6');
+}
+function roomMemory(){
+  floorTexture('#35343d','#45414b');px(0,0,W,H*.15,'#252a35');px(0,H*.15,W,5,'#77685e');
+  // parede com fotografias e bilhetes
+  for(let i=0;i<7;i++){let x=W*(.1+(i%4)*.2),y=H*(.22+Math.floor(i/4)*.19);px(x,y,W*.12,H*.13,'#c1b59d');px(x+4,y+4,W*.12-8,H*.13-8,['#52616a','#75636a','#68766c'][i%3]);px(x+8,y+8,W*.035,H*.025,'#d0bd9a');}
+  // mesa com caixa de lembranças
+  px(W*.22,H*.62,W*.56,H*.1,'#614b3e');px(W*.25,H*.72,W*.035,H*.12,'#45352d');px(W*.72,H*.72,W*.035,H*.12,'#45352d');
+  px(W*.43,H*.55,W*.17,H*.08,'#9b8060');px(W*.45,H*.56,W*.13,H*.05,'#c0a37a');
+  // luz morna
+  let g=ctx.createRadialGradient(W*.5,H*.36,3,W*.5,H*.36,W*.4);g.addColorStop(0,'#d5ad7530');g.addColorStop(1,'#d5ad7500');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+}
+function drawRoom(){
+  if(place==='bedroom')roomBed();
+  else if(place==='living')roomLiving();
+  else if(place==='garden')roomGarden();
+  else if(place==='outside')roomOutside();
+  else if(place==='chapel')roomChapel();
+  else if(place==='kitchen')roomKitchen();
+  else if(place==='study')roomStudy();
+  else if(place==='bathroom')roomBathroom();
+  else if(place==='memory')roomMemory();
+  else roomBed();
+}
+function moveGirlTo(x,y){girl.tx=Math.max(25,Math.min(W-25,x));girl.ty=Math.max(H*.22,Math.min(H-35,y));facing=x<girl.x?'left':x>girl.x?'right':'down';}
+function setPlace(p){
+  place=p;roomClock=0;
+  const positions={bedroom:[.52,.72],living:[.52,.73],garden:[.49,.7],outside:[.5,.68],chapel:[.5,.72],kitchen:[.5,.72],study:[.5,.72],bathroom:[.5,.72],memory:[.5,.72]};
+  girl.x=girl.tx=W*positions[p][0];girl.y=girl.ty=H*positions[p][1];
+  const names={bedroom:'o quarto dela',living:'a sala',garden:'o jardim',outside:'lá fora',chapel:'a pequena igreja',kitchen:'a cozinha',study:'o quarto dos planos',bathroom:'o banheiro',memory:'o cantinho das memórias'};
+  document.querySelector('.brand').textContent='um lugar para ficar · '+names[p];
+}
+function frame(t){
+  drawRoom();
+  // chuva só do lado de fora; dentro aparece no vidro da janela
+  if(place==='outside'||place==='garden'){
+    for(const d of rain){d.y+=d.v;d.x-=.7;if(d.y>H){d.y=-5;d.x=Math.random()*W;}px(d.x,d.y,1,d.s,'#c4d2d58a');}
+  }
+  roomClock++;
+  if(roomClock>nextWander){
+    let spots={
+      bedroom:[[.18,.65],[.5,.55],[.76,.7],[.65,.7],[.4,.78]],
+      living:[[.2,.72],[.52,.7],[.78,.42],[.7,.75]],
+      garden:[[.2,.58],[.48,.5],[.76,.45],[.5,.78]],
+      outside:[[.2,.68],[.48,.62],[.78,.68],[.55,.4]],
+      chapel:[[.3,.72],[.5,.58],[.7,.72]],
+      kitchen:[[.3,.48],[.5,.7],[.75,.55]],
+      study:[[.35,.5],[.55,.58],[.7,.75]],
+      bathroom:[[.3,.65],[.6,.5],[.75,.75]],
+      memory:[[.3,.5],[.55,.7],[.7,.5]]
+    }[place];
+    let target=spots[Math.floor(Math.random()*spots.length)];moveGirlTo(W*target[0],H*target[1]);nextWander=roomClock+240+Math.random()*260;
+  }
+  const dx=girl.tx-girl.x,dy=girl.ty-girl.y,dist=Math.hypot(dx,dy);
+  if(dist>1){girl.x+=dx/dist*.48;girl.y+=dy/dist*.38;facing=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');}
+  drawSprite(girl.x,girl.y,t,facing);
+  requestAnimationFrame(frame);
+}
+canvas.addEventListener('pointerdown',e=>{
+  const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+  // passagens discretas nas bordas e objetos que chamam a atenção
+  if(place==='bedroom'&&x>W*.86&&y>H*.6){setPlace('living');speak('Vou só até a sala um pouquinho.','Ela abre a porta e sai do quarto.');return;}
+  if(place==='bedroom'&&x<W*.18&&y>H*.58){setPlace('bathroom');return;}
+  if(place==='bedroom'&&x>W*.58&&y>H*.52&&y<H*.72){setPlace('study');return;}
+  if(place==='living'&&x>W*.86&&y>H*.7){setPlace('garden');speak('O ar lá fora parece bom hoje.','Ela caminha até o jardim.');return;}
+  if(place==='living'&&x<W*.2&&y>H*.6){setPlace('bedroom');return;}
+  if(place==='living'&&x>W*.4&&y<H*.22){setPlace('kitchen');return;}
+  if(place==='garden'&&y>H*.78){setPlace('outside');speak('Acho que vou dar uma volta.','Ela segue pelo caminho entre as árvores.');return;}
+  if(place==='garden'&&x<W*.15&&y<H*.25){setPlace('living');return;}
+  if(place==='outside'&&x>W*.78&&y>H*.35&&y<H*.72){setPlace('chapel');speak('Aqui dentro é tão quietinho.','A pequena igreja tem cheiro de madeira e chuva.');return;}
+  if(place==='outside'&&x<W*.4&&y>H*.3&&y<H*.62){setPlace('living');return;}
+  if(place==='chapel'&&y>H*.82){setPlace('outside');return;}
+  if(place==='kitchen'&&y>H*.8){setPlace('living');return;}
+  if(place==='study'&&x>W*.85&&y>H*.5){setPlace('bedroom');return;}
+  if(place==='study'&&x<W*.3&&y<H*.45){setPlace('memory');return;}
+  if(place==='bathroom'&&y>H*.82){setPlace('bedroom');return;}
+  if(place==='memory'&&y>H*.82){setPlace('study');return;}
+  // Toques em áreas livres não controlam a personagem: ela escolhe seus próprios passeios.
+});
+requestAnimationFrame(frame);
+
+const dialog=document.getElementById('dialog'),line=document.getElementById('line'),sub=document.getElementById('subline');
+function speak(a,b='A chuva preenche o silêncio por alguns instantes.'){line.textContent=a;sub.textContent=b;dialog.classList.remove('hidden')}
+document.getElementById('closeDialog').onclick=()=>dialog.classList.add('hidden');
+function openModal(title,html){document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').innerHTML=html;document.getElementById('modal').classList.remove('hidden')}
+document.getElementById('closeModal').onclick=()=>document.getElementById('modal').classList.add('hidden');
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('mundo-'+k))??d}catch{return d}},put=(k,v)=>localStorage.setItem('mundo-'+k,JSON.stringify(v));
+document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
+function act(a){
+if(a==='talk'){let lines={bedroom:'Você voltou... Eu estava olhando a chuva pela janela. Tem dias em que gosto de ficar aqui, sem precisar explicar nada.',living:'Sente aqui comigo um pouquinho? Não precisamos conversar o tempo todo.',garden:'Olha, uma flor nasceu aqui. Gosto quando as coisas pequenas encontram um jeito de continuar.',outside:'Eu gosto de caminhar sem saber exatamente onde vou chegar.',chapel:'Aqui meus pensamentos parecem falar mais baixinho.'};speak(lines[place]||'Eu gosto quando você fica por perto.');return;}
+
+
+if(a==='sleep'){setPlace('bedroom');speak('Ainda não consegui dormir. Minha cabeça continua passeando por lugares que eu queria deixar quietos.','Você pode ficar aqui com ela, colocar sons e conversar baixinho.');}
+if(a==='memories'){setPlace('memory');let m=get('memories',[]);openModal('O mundo das memórias','<p class="muted">Este cantinho aparece quando a noite chega. As palavras que você guardar poderão ser revisitadas aqui.</p><textarea id="memoryText" placeholder="Escreva uma frase que ela possa guardar..."></textarea><div class="row"><button id="saveMemory">Guardar memória</button></div><div id="memoryList"></div>');renderMemories(m);}
+if(a==='plans'){setPlace('study');let p=get('plans',[]);openModal('O quarto dos planos','<p class="muted">Papéis antigos se acumulam pelo chão. Um plano esquecido ainda pode ser encontrado e retomado.</p><input id="planTitle" placeholder="Nome do plano"><textarea id="planDesc" placeholder="O que você gostaria de fazer?"></textarea><div class="row"><button id="addPlan">Adicionar plano</button></div><div id="planList"></div>');renderPlans(p);}
+if(a==='garden'){setPlace('garden');let n=get('hearts',0);openModal('O jardim dos pequenos corações','<p class="muted">Pequenas alegrias também merecem um lugar para crescer.</p><p>♥ Corações plantados: <b>'+n+'</b></p><input id="heartNote" placeholder="Uma pequena coisa boa de hoje..."><div class="row"><button id="plant">Plantar um coração</button></div><div id="heartList"></div>');document.getElementById('plant').onclick=()=>{let h=get('heartNotes',[]);h.push(document.getElementById('heartNote').value||'Uma alegria sem nome');put('heartNotes',h);put('hearts',h.length);act('garden')};document.getElementById('heartList').innerHTML=get('heartNotes',[]).map(x=>'<div class="paper">♥ '+escapeHtml(x)+'</div>').join('');}
+if(a==='draw'){setPlace('bedroom');openModal('Uma folha para desenhar','<p class="muted">Desenhe com o dedo. Quando terminar, guarde sua criação no quarto.</p><canvas id="draw" width="700" height="360"></canvas><div class="row"><button id="clearDraw">Apagar</button><button id="saveDraw">Guardar desenho</button></div><div id="drawList"></div>');setupDraw();}
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderMemories(m){document.getElementById('memoryList').innerHTML=m.map(x=>'<div class="paper">'+escapeHtml(x)+'</div>').join('')||'<p class="muted">Ainda não há frases guardadas.</p>';document.getElementById('saveMemory').onclick=()=>{let v=document.getElementById('memoryText').value.trim();if(v){m.push(v);put('memories',m);renderMemories(m);document.getElementById('memoryText').value='';}}}
+function renderPlans(p){document.getElementById('planList').innerHTML=p.map((x,i)=>'<div class="paper"><b>'+escapeHtml(x.title)+'</b><p>'+escapeHtml(x.desc)+'</p><label><input type="checkbox" data-plan="'+i+'" '+(x.active?'checked':'')+' style="width:auto"> Esse ainda é meu plano</label></div>').join('')||'<p class="muted">Há espaço para planos novos... e para os antigos também.</p>';document.getElementById('addPlan').onclick=()=>{let title=document.getElementById('planTitle').value.trim();if(title){p.push({title,desc:document.getElementById('planDesc').value,active:true});put('plans',p);renderPlans(p)}};document.querySelectorAll('[data-plan]').forEach(c=>c.onchange=()=>{p[+c.dataset.plan].active=c.checked;put('plans',p);renderPlans(p)});}
+function setupDraw(){let c=document.getElementById('draw'),g=c.getContext('2d');g.fillStyle='#f1eee5';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#34333a';g.lineWidth=5;g.lineCap='round';let down=false;function pos(e){let r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}c.onpointerdown=e=>{down=true;c.setPointerCapture(e.pointerId);let [x,y]=pos(e);g.beginPath();g.moveTo(x,y)};c.onpointermove=e=>{if(!down)return;let [x,y]=pos(e);g.lineTo(x,y);g.stroke()};c.onpointerup=()=>down=false;document.getElementById('clearDraw').onclick=()=>{g.fillStyle='#f1eee5';g.fillRect(0,0,c.width,c.height)};document.getElementById('saveDraw').onclick=()=>{let d=get('drawings',[]);d.push(c.toDataURL());put('drawings',d);document.getElementById('drawList').innerHTML='<p class="muted">Seu desenho foi guardado no quarto. Ela vai poder observá-lo quando visitar esse espaço.</p>';speak('Você deixou um desenho aqui...','Ela se aproxima e observa em silêncio por um instante.');};}
+let audio=null,on=false;document.getElementById('sound').onclick=()=>{on=!on;document.getElementById('sound').textContent=on?'♪ Som ligado':'♪ Som desligado';if(on){audio=new(window.AudioContext||window.webkitAudioContext)();let buffer=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.18;let src=audio.createBufferSource();src.buffer=buffer;src.loop=true;let filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=900;let gain=audio.createGain();gain.gain.value=.055;src.connect(filter).connect(gain).connect(audio.destination);src.start();}else if(audio){audio.close();audio=null}};
+</script></body></html>

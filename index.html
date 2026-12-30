@@ -262,6 +262,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(place==='chapel'&&y>H*.82){setPlace('outside');return;}
   if(place==='kitchen'&&y>H*.8){setPlace('living');return;}
   if(place==='study'&&x>W*.85&&y>H*.5){setPlace('bedroom');return;}
+  if(place==='study'&&x<W*.3&&y<H*.45){setPlace('memory');return;}
   if(place==='bathroom'&&y>H*.82){setPlace('bedroom');return;}
   if(place==='memory'&&y>H*.82){setPlace('study');return;}
   moveGirlTo(x,y);
@@ -279,8 +280,8 @@ if(a==='talk'){let lines={bedroom:'Você voltou... Eu estava olhando a chuva pel
 
 
 if(a==='sleep'){setPlace('bedroom');speak('Ainda não consegui dormir. Minha cabeça continua passeando por lugares que eu queria deixar quietos.','Você pode ficar aqui com ela, colocar sons e conversar baixinho.');}
-if(a==='memories'){setPlace('bedroom');let m=get('memories',[]);openModal('O mundo das memórias','<p class="muted">Este cantinho aparece quando a noite chega. As palavras que você guardar poderão ser revisitadas aqui.</p><textarea id="memoryText" placeholder="Escreva uma frase que ela possa guardar..."></textarea><div class="row"><button id="saveMemory">Guardar memória</button></div><div id="memoryList"></div>');renderMemories(m);}
-if(a==='plans'){setPlace('bedroom');let p=get('plans',[]);openModal('O quarto dos planos','<p class="muted">Papéis antigos se acumulam pelo chão. Um plano esquecido ainda pode ser encontrado e retomado.</p><input id="planTitle" placeholder="Nome do plano"><textarea id="planDesc" placeholder="O que você gostaria de fazer?"></textarea><div class="row"><button id="addPlan">Adicionar plano</button></div><div id="planList"></div>');renderPlans(p);}
+if(a==='memories'){setPlace('memory');let m=get('memories',[]);openModal('O mundo das memórias','<p class="muted">Este cantinho aparece quando a noite chega. As palavras que você guardar poderão ser revisitadas aqui.</p><textarea id="memoryText" placeholder="Escreva uma frase que ela possa guardar..."></textarea><div class="row"><button id="saveMemory">Guardar memória</button></div><div id="memoryList"></div>');renderMemories(m);}
+if(a==='plans'){setPlace('study');let p=get('plans',[]);openModal('O quarto dos planos','<p class="muted">Papéis antigos se acumulam pelo chão. Um plano esquecido ainda pode ser encontrado e retomado.</p><input id="planTitle" placeholder="Nome do plano"><textarea id="planDesc" placeholder="O que você gostaria de fazer?"></textarea><div class="row"><button id="addPlan">Adicionar plano</button></div><div id="planList"></div>');renderPlans(p);}
 if(a==='garden'){setPlace('garden');let n=get('hearts',0);openModal('O jardim dos pequenos corações','<p class="muted">Pequenas alegrias também merecem um lugar para crescer.</p><p>♥ Corações plantados: <b>'+n+'</b></p><input id="heartNote" placeholder="Uma pequena coisa boa de hoje..."><div class="row"><button id="plant">Plantar um coração</button></div><div id="heartList"></div>');document.getElementById('plant').onclick=()=>{let h=get('heartNotes',[]);h.push(document.getElementById('heartNote').value||'Uma alegria sem nome');put('heartNotes',h);put('hearts',h.length);act('garden')};document.getElementById('heartList').innerHTML=get('heartNotes',[]).map(x=>'<div class="paper">♥ '+escapeHtml(x)+'</div>').join('');}
 if(a==='draw'){setPlace('bedroom');openModal('Uma folha para desenhar','<p class="muted">Desenhe com o dedo. Quando terminar, guarde sua criação no quarto.</p><canvas id="draw" width="700" height="360"></canvas><div class="row"><button id="clearDraw">Apagar</button><button id="saveDraw">Guardar desenho</button></div><div id="drawList"></div>');setupDraw();}
 }

@@ -14,8 +14,8 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 .pill,button{font:inherit;color:var(--ink);background:#101827df;border:1px solid #526074;border-radius:8px;padding:9px 12px;cursor:pointer}
 #sound{opacity:.38;background:#111a2a66;border-color:#aebbd022;backdrop-filter:blur(5px);font-size:12px;padding:7px 10px;transition:opacity .3s}#sound:hover{opacity:.9}
 button:hover{background:#263348}button:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
-.actions{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:5px;flex-wrap:wrap;justify-content:center;width:min(96%,720px);opacity:.34;transition:opacity .45s ease;}
-.actions:hover,.actions:focus-within,.actions.revealed{opacity:.88}
+ .actions{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:5px;flex-wrap:wrap;justify-content:center;width:min(96%,720px);opacity:.12;transition:opacity .45s ease;}
+.actions:hover,.actions:focus-within,.actions:active{opacity:.82}
 .actions button{font-size:12px;padding:7px 10px;background:#0d1728a8;border:1px solid #aebbd022;color:#d7dce5a8;backdrop-filter:blur(5px);border-radius:20px;box-shadow:0 2px 12px #0002}
 .actions button:hover{background:#24324888;color:#fff;border-color:#d4dbe344}
 
@@ -40,97 +40,167 @@ h2{font-weight:normal;margin:0 0 8px;color:#f0dfc7}label{display:block;color:#b9
 <script>
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');let W=960,H=540, girl={x:480,y:385,tx:480,ty:385,phase:0}, rain=[],last=0,sceneTime=0;
 function resize(){const r=canvas.getBoundingClientRect();canvas.width=Math.max(320,Math.floor(r.width*.72));canvas.height=Math.max(480,Math.floor(r.height*.72));W=canvas.width;H=canvas.height;if(!girl.placed){girl.x=girl.tx=W*.52;girl.y=girl.ty=H*.70;girl.placed=true;}rain=Array.from({length:190},()=>({x:Math.random()*W,y:Math.random()*H,s:2+Math.random()*4,v:2+Math.random()*3}));}
-window.addEventListener('resize',resize);resize();
+window.addEventListener('resize',resize);resize();setPlace('bedroom');
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
-function drawGirl(x,y,t){
-  const bob=Math.sin(t*.004)*1.2;
-  // sombra projetada na relva
-  rect(x-10,y+9,22,6,'#08131b66');
-  // pequena figura de capuz vista de cima, com o rosto voltado para a frente do mapa
-  rect(x-7,y-3+bob,5,12,'#222c39');rect(x+3,y-3+bob,5,12,'#222c39');
-  rect(x-11,y-13+bob,22,19,'#303b4c');
-  rect(x-13,y-18+bob,26,14,'#465365');
-  rect(x-10,y-22+bob,20,10,'#594b4a');
-  rect(x-7,y-18+bob,14,5,'#c3a28e');
-  rect(x-5,y-17+bob,3,2,'#e8d8c4');rect(x+3,y-17+bob,3,2,'#e8d8c4');
-  rect(x-11,y-24+bob,22,5,'#252e3d');
+let place='bedroom', roomClock=0, nextWander=0, facing='down';
+function px(x,y,w,h,col){rect(x,y,w,h,col)}
+function floorTexture(col1,col2){
+  rect(0,0,W,H,col1);
+  for(let i=0;i<210;i++){let x=(i*83+17)%W,y=(i*47+9)%H;px(x,y,2+(i%3),2,col2);}
 }
-function tree(x,y,s=1,kind=0){
-  // sombra, tronco e copa em camadas de pixels
-  rect(x-10*s,y+8*s,24*s,7*s,'#101b2366');
-  rect(x-3*s,y+1*s,7*s,17*s,'#51483c');
-  const colors=kind===1?['#315b55','#427a69','#6d9b70']:['#244a46','#35675a','#6d9868'];
-  rect(x-17*s,y-19*s,34*s,28*s,colors[0]);
-  rect(x-23*s,y-12*s,46*s,18*s,colors[1]);
-  rect(x-15*s,y-27*s,30*s,17*s,colors[1]);
-  rect(x-10*s,y-30*s,19*s,10*s,colors[2]);
-  rect(x-19*s,y-5*s,9*s,8*s,colors[2]);rect(x+10*s,y-9*s,8*s,8*s,colors[2]);
-  rect(x-12*s,y-18*s,7*s,6*s,'#a6c879');rect(x+4*s,y-23*s,7*s,6*s,'#9fbe70');
+function drawSprite(x,y,t,dir='down'){
+  const step=Math.sin(t*.012)*2, bob=Math.abs(Math.sin(t*.012))*1.2;
+  // sombra no chão
+  px(x-13,y+15,27,7,'#10131b55');
+  // pernas e sapatos
+  px(x-8,y+3+step,6,12,'#343443');px(x+3,y+3-step,6,12,'#343443');
+  px(x-9,y+12+step,8,4,'#191f2b');px(x+2,y+12-step,8,4,'#191f2b');
+  // mangas e mãos
+  px(x-15,y-7+bob,6,15,'#3d4858');px(x+9,y-7+bob,6,15,'#3d4858');
+  px(x-16,y+5+bob,5,5,'#d0a88f');px(x+11,y+5+bob,5,5,'#d0a88f');
+  // moletom amplo
+  px(x-12,y-13+bob,24,22,'#344153');px(x-10,y-10+bob,20,16,'#465365');
+  px(x-3,y-8+bob,6,10,'#293546');px(x-1,y-6+bob,2,5,'#b1a18f');
+  // capuz e cabelo
+  px(x-13,y-25+bob,26,17,'#403b43');px(x-10,y-30+bob,20,11,'#51434a');
+  px(x-9,y-23+bob,18,12,'#b98d79');px(x-12,y-19+bob,5,12,'#453b42');px(x+7,y-19+bob,5,12,'#453b42');
+  // rosto / olhos variam conforme direção
+  if(dir==='down'){
+    px(x-7,y-19+bob,14,8,'#d5aa91');px(x-5,y-16+bob,3,3,'#34303a');px(x+3,y-16+bob,3,3,'#34303a');
+    px(x-1,y-11+bob,3,1,'#8e5f5b');
+  }else if(dir==='left'){px(x-10,y-19+bob,14,8,'#d5aa91');px(x-9,y-16+bob,3,3,'#34303a');}
+  else if(dir==='right'){px(x-4,y-19+bob,14,8,'#d5aa91');px(x+5,y-16+bob,3,3,'#34303a');}
+  else {px(x-8,y-20+bob,16,9,'#51434a');px(x-5,y-18+bob,10,6,'#d5aa91');}
+  // capuz exterior
+  px(x-15,y-26+bob,5,14,'#293546');px(x+10,y-26+bob,5,14,'#293546');px(x-11,y-32+bob,22,5,'#293546');
 }
-function flower(x,y,col){
-  rect(x-2,y-1,4,4,'#e5c96e');rect(x-5,y-4,4,4,col);rect(x+2,y-4,4,4,col);rect(x-5,y+2,4,4,col);rect(x+2,y+2,4,4,col);
+function roomBed(){
+  floorTexture('#3b4148','#45494d');
+  // paredes e rodapé
+  px(0,0,W,H*.15,'#26303c');px(0,H*.14,W,7,'#6a6257');
+  px(0,0,8,H,'#29333d');px(W-8,0,8,H,'#29333d');
+  // papel de parede em painéis suaves
+  for(let x=18;x<W;x+=48)px(x,18,1,H*.12,'#59606a');
+  // tapete
+  px(W*.25,H*.47,W*.5,H*.38,'#6b625c');px(W*.27,H*.49,W*.46,H*.34,'#87796b');
+  for(let x=W*.29;x<W*.7;x+=18)px(x,H*.51,2,H*.3,'#a08f7b');
+  // cama grande no canto esquerdo
+  px(W*.07,H*.24,W*.42,H*.38,'#282d37');px(W*.09,H*.22,W*.38,H*.35,'#8b776d');
+  px(W*.11,H*.25,W*.34,H*.28,'#b0a49a');px(W*.12,H*.26,W*.11,H*.1,'#d2c6b5');
+  px(W*.27,H*.25,W*.17,H*.27,'#536577');px(W*.27,H*.25,W*.17,5,'#758697');
+  // cobertor e dobras
+  px(W*.28,H*.36,W*.15,H*.16,'#465a6b');px(W*.3,H*.38,W*.11,2,'#71808a');
+  // janela com chuva
+  px(W*.61,H*.17,W*.29,H*.27,'#332e2e');px(W*.625,H*.185,W*.26,H*.235,'#172b3b');
+  px(W*.75,H*.185,4,H*.235,'#6e6259');px(W*.625,H*.29,W*.26,3,'#6e6259');
+  for(let i=0;i<22;i++){let x=W*.63+(i*17%(W*.24)),y=H*.2+(i*29%(H*.2));px(x,y,1,6,'#9eb5c044');}
+  // cortina
+  px(W*.59,H*.16,8,H*.3,'#6b5960');px(W*.9,H*.16,8,H*.3,'#6b5960');
+  // mesa de cabeceira e abajur
+  px(W*.47,H*.27,W*.1,H*.1,'#59483c');px(W*.49,H*.23,W*.06,H*.05,'#d6ae78');px(W*.505,H*.21,W*.03,H*.03,'#f1d3a0');
+  // escrivaninha, cadeira e livro
+  px(W*.62,H*.55,W*.25,H*.06,'#6a5141');px(W*.65,H*.61,W*.04,H*.13,'#4a3d35');px(W*.81,H*.61,W*.04,H*.13,'#4a3d35');
+  px(W*.68,H*.52,W*.08,H*.025,'#d2c1a0');px(W*.78,H*.51,W*.045,H*.035,'#87968a');
+  // porta para o corredor
+  px(W*.88,H*.64,W*.09,H*.34,'#493a35');px(W*.895,H*.66,W*.065,H*.3,'#795642');px(W*.94,H*.81,3,4,'#d9b477');
 }
-function house(x,y,s,roof){
-  // sombra e base da casa
-  rect(x-48*s,y+35*s,105*s,12*s,'#10202a55');
-  rect(x-43*s,y-4*s,88*s,42*s,'#d1c5a0');
-  rect(x-39*s,y+1*s,80*s,33*s,'#8b927f');
-  // telhado de duas águas
-  rect(x-53*s,y-15*s,108*s,17*s,roof);
-  ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(x-55*s,y-14*s);ctx.lineTo(x,y-54*s);ctx.lineTo(x+56*s,y-14*s);ctx.closePath();ctx.fill();
-  rect(x-5*s,y-47*s,9*s,31*s,'#f0b66e');
-  rect(x-35*s,y-5*s,27*s,17*s,'#263a49');rect(x-32*s,y-2*s,21*s,11*s,'#8cb1b0');
-  rect(x+11*s,y+4*s,19*s,34*s,'#a6533d');rect(x+15*s,y+8*s,11*s,25*s,'#344653');
-  rect(x+20*s,y+19*s,3*s,3*s,'#e9c47b');
-  rect(x-42*s,y+35*s,86*s,5*s,'#554b40');
+function roomLiving(){
+  floorTexture('#454448','#505054');px(0,0,W,H*.14,'#28313d');px(0,H*.14,W,6,'#766c5e');
+  // tapete central
+  px(W*.2,H*.36,W*.59,H*.47,'#7b6d60');px(W*.22,H*.38,W*.55,H*.43,'#9b8977');
+  // sofá
+  px(W*.13,H*.22,W*.48,H*.2,'#3e5360');px(W*.15,H*.19,W*.44,H*.15,'#60717a');
+  px(W*.16,H*.2,W*.13,H*.12,'#8b8a80');px(W*.32,H*.2,W*.13,H*.12,'#777e7e');
+  // mesa baixa e caneca
+  px(W*.35,H*.48,W*.3,H*.13,'#604a3c');px(W*.38,H*.5,W*.24,H*.08,'#8d7056');px(W*.55,H*.46,W*.045,H*.045,'#d5c6a5');
+  // estante
+  px(W*.73,H*.18,W*.19,H*.12,'#4b3a32');for(let i=0;i<5;i++)px(W*(.745+i*.033),H*.2,5,H*.07,['#a17b60','#788b87','#b1a17f'][i%3]);
+  // janela e planta
+  px(W*.08,H*.51,W*.13,H*.2,'#1b2c3c');px(W*.14,H*.51,3,H*.2,'#766c5e');px(W*.08,H*.6,W*.13,3,'#766c5e');
+  px(W*.78,H*.58,5,H*.16,'#6a4e3b');tree(W*.80,H*.56,.55,1);
+  // porta
+  px(W*.88,H*.73,W*.09,H*.26,'#493a35');px(W*.9,H*.75,W*.06,H*.23,'#795642');
+}
+function roomGarden(){
+  floorTexture('#385c4b','#52775a');
+  // canteiros
+  px(W*.08,H*.23,W*.34,H*.28,'#5c493c');px(W*.1,H*.25,W*.30,H*.24,'#68764d');
+  for(let i=0;i<14;i++)flower(W*.12+(i%5)*W*.055,H*.29+Math.floor(i/5)*H*.07,['#dcae75','#d7c7a0','#c88d80'][i%3]);
+  // caminho de pedra
+  for(let i=0;i<9;i++){px(W*.43+(i%3)*W*.045,H*.28+Math.floor(i/3)*H*.16,W*.035,H*.07,'#85857a');}
+  // lago e banco
+  px(W*.62,H*.54,W*.28,H*.25,'#284d59');px(W*.64,H*.56,W*.24,H*.21,'#4b8990');
+  px(W*.19,H*.68,W*.2,6,'#5b4637');px(W*.21,H*.69,5,22,'#493b33');px(W*.34,H*.69,5,22,'#493b33');
+  for(let i=0;i<10;i++)tree(W*.08+(i%5)*W*.2,H*.15+Math.floor(i/5)*H*.65,.45+(i%2)*.1,1);
+}
+function roomOutside(){
+  floorTexture('#3d594d','#4e705b');
+  // caminho sinuoso
+  ctx.fillStyle='#8b8069';ctx.beginPath();ctx.moveTo(W*.39,H);ctx.lineTo(W*.62,H);ctx.lineTo(W*.58,H*.65);ctx.lineTo(W*.69,H*.45);ctx.lineTo(W*.61,H*.3);ctx.lineTo(W*.43,H*.3);ctx.lineTo(W*.32,H*.5);ctx.closePath();ctx.fill();
+  for(let i=0;i<17;i++){let x=(i*71)%W,y=(i*53)%H;if(y>H*.3)flower(x,y,'#d2a36c');}
+  for(let row=0;row<3;row++)for(let i=-1;i<Math.ceil(W/55)+1;i++)tree(i*55+(row%2)*20,row*45+20,.75+(i%2)*.1,(i+row)%4===0?1:0);
+  house(W*.25,H*.45,.85,'#a66c52');house(W*.77,H*.55,.68,'#9c5f4c');
+  // lago e ponte ao fundo
+  px(W*.1,H*.77,W*.8,H*.15,'#397d89');px(W*.1,H*.79,W*.8,H*.1,'#58a6a8');
+  px(W*.38,H*.76,W*.25,H*.09,'#a77b4e');for(let i=0;i<7;i++)px(W*.39+i*W*.033,H*.77,3,H*.07,'#694a39');
+}
+function roomChapel(){
+  floorTexture('#34383e','#41434a');px(0,0,W,H*.17,'#222a35');px(W*.18,H*.15,W*.64,H*.05,'#796f62');
+  // bancos de madeira
+  for(let i=0;i<4;i++){let y=H*(.33+i*.14);px(W*.18,y,W*.64,H*.035,'#684f3d');px(W*.2,y+H*.04,W*.6,H*.018,'#3c302a');}
+  // vitral quente
+  px(W*.42,H*.04,W*.16,H*.19,'#6a5d54');px(W*.44,H*.06,W*.12,H*.15,'#8b7862');px(W*.495,H*.06,3,H*.15,'#c2a77b');
+  // velas
+  px(W*.28,H*.25,5,22,'#d7c5a0');px(W*.7,H*.25,5,22,'#d7c5a0');px(W*.27,H*.21,7,6,'#f0c77e');px(W*.69,H*.21,7,6,'#f0c77e');
+}
+function drawRoom(){
+  if(place==='bedroom')roomBed();
+  else if(place==='living')roomLiving();
+  else if(place==='garden')roomGarden();
+  else if(place==='outside')roomOutside();
+  else roomChapel();
+}
+function moveGirlTo(x,y){girl.tx=Math.max(25,Math.min(W-25,x));girl.ty=Math.max(H*.22,Math.min(H-35,y));facing=x<girl.x?'left':x>girl.x?'right':'down';}
+function setPlace(p){
+  place=p;roomClock=0;
+  const positions={bedroom:[.52,.72],living:[.52,.73],garden:[.49,.7],outside:[.5,.68],chapel:[.5,.72]};
+  girl.x=girl.tx=W*positions[p][0];girl.y=girl.ty=H*positions[p][1];
+  const names={bedroom:'o quarto dela',living:'a sala',garden:'o jardim',outside:'lá fora',chapel:'a pequena igreja'};
+  document.querySelector('.brand').textContent='um lugar para ficar · '+names[p];
 }
 function frame(t){
-  ctx.clearRect(0,0,W,H);
-  // gramado em pixel art: base e manchas de vegetação
-  rect(0,0,W,H,'#55775b');
-  for(let y=0;y<H;y+=24){for(let x=0;x<W;x+=24){
-    let n=(x*13+y*7)%31;
-    if(n<5)rect(x+3,y+5,7,3,'#73906a');
-    else if(n>25)rect(x+12,y+14,5,3,'#3c6555');
-  }}
-  // mata fechada no limite superior, com copas sobrepostas
-  for(let row=0;row<3;row++){
-    for(let i=-1;i<Math.ceil(W/57)+1;i++){
-      tree(i*57+(row%2)*24, row*48+28, .92+(i%3)*.05, (i+row)%5===0?1:0);
-    }
+  drawRoom();
+  // chuva só do lado de fora; dentro aparece no vidro da janela
+  if(place==='outside'||place==='garden'){
+    for(const d of rain){d.y+=d.v;d.x-=.7;if(d.y>H){d.y=-5;d.x=Math.random()*W;}px(d.x,d.y,1,d.s,'#c4d2d58a');}
   }
-  // trilha de terra que liga as pequenas áreas do mapa
-  ctx.fillStyle='#9b8b68';ctx.beginPath();ctx.moveTo(W*.37,H);ctx.lineTo(W*.63,H);ctx.lineTo(W*.58,H*.77);ctx.lineTo(W*.68,H*.61);ctx.lineTo(W*.62,H*.48);ctx.lineTo(W*.52,H*.39);ctx.lineTo(W*.39,H*.4);ctx.lineTo(W*.31,H*.55);ctx.lineTo(W*.39,H*.72);ctx.closePath();ctx.fill();
-  // textura da trilha
-  for(let i=0;i<85;i++){let x=(i*47%W),y=(i*83%H);if(y>H*.39){rect(x,y,3,2,'#c4ae7c55');}}
-  // rio na parte inferior, com margens de pedra
-  rect(0,H*.83,W,H*.17,'#398c9a');
-  rect(0,H*.845,W,H*.155,'#55b6ba');
-  for(let i=0;i<Math.ceil(W/20);i++){
-    rect(i*20,H*.82,18,8,'#344c4d');rect(i*20+5,H*.815,12,5,'#52665d');
-    rect(i*20,H*.965,19,8,'#344c4d');
+  roomClock++;
+  if(roomClock>nextWander){
+    let spots={
+      bedroom:[[.18,.65],[.5,.55],[.76,.7],[.65,.7],[.4,.78]],
+      living:[[.2,.72],[.52,.7],[.78,.42],[.7,.75]],
+      garden:[[.2,.58],[.48,.5],[.76,.45],[.5,.78]],
+      outside:[[.2,.68],[.48,.62],[.78,.68],[.55,.4]],
+      chapel:[[.3,.72],[.5,.58],[.7,.72]]
+    }[place];
+    let target=spots[Math.floor(Math.random()*spots.length)];moveGirlTo(W*target[0],H*target[1]);nextWander=roomClock+240+Math.random()*260;
   }
-  for(let i=0;i<12;i++){let x=(i*79%W),y=H*.87+(i%4)*H*.022;rect(x,y,16+(i%3)*7,2,'#c4e5d455');}
-  // ponte de madeira atravessando o rio
-  rect(W*.37,H*.815,W*.26,H*.055,'#594936');rect(W*.38,H*.82,W*.24,H*.042,'#c69a5d');
-  for(let i=0;i<7;i++)rect(W*.39+i*W*.033,H*.82,3,H*.043,'#76553d');
-  rect(W*.365,H*.81,7,H*.07,'#a75f42');rect(W*.625,H*.81,7,H*.07,'#a75f42');
-  // duas casas no pequeno povoado
-  house(W*.25,H*.36,.92,'#b8784e');
-  house(W*.76,H*.47,.76,'#a85f4b');
-  // arbustos, pinheiros jovens, flores e pedras
-  for(let i=0;i<13;i++){let x=(i*91+23)%W,y=H*.48+(i%5)*H*.055;tree(x,y,.35+(i%3)*.08,1);}
-  for(let i=0;i<20;i++){let x=(i*67+31)%W,y=H*.56+(i%6)*H*.035;flower(x,y,i%3===0?'#e3a45d':'#d6b96b');}
-  rect(W*.13,H*.70,13,9,'#52636a');rect(W*.14,H*.695,7,5,'#7c8b85');
-  rect(W*.82,H*.72,16,11,'#53646a');rect(W*.825,H*.715,8,5,'#87958a');
-  // chuva em primeiro plano
-  for(const d of rain){d.y+=d.v;d.x-=.7;if(d.y>H){d.y=-5;d.x=Math.random()*W;}rect(d.x,d.y,1,d.s,'#c4d2d58a');}
-  // personagem permanece sobre o chão, no caminho, nunca no céu
-  girl.phase+=1;let dx=girl.tx-girl.x,dy=girl.ty-girl.y;girl.x+=Math.sign(dx)*Math.min(Math.abs(dx),.42);girl.y+=Math.sign(dy)*Math.min(Math.abs(dy),.32);
-  drawGirl(girl.x,girl.y,t);
-  requestAnimationFrame(frame)
+  const dx=girl.tx-girl.x,dy=girl.ty-girl.y,dist=Math.hypot(dx,dy);
+  if(dist>1){girl.x+=dx/dist*.48;girl.y+=dy/dist*.38;facing=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');}
+  drawSprite(girl.x,girl.y,t,facing);
+  requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+canvas.addEventListener('pointerdown',e=>{
+  const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+  // passagens discretas nas bordas e objetos que chamam a atenção
+  if(place==='bedroom'&&x>W*.86&&y>H*.6){setPlace('living');speak('Vou só até a sala um pouquinho.','Ela abre a porta e sai do quarto.');return;}
+  if(place==='living'&&x>W*.86&&y>H*.7){setPlace('garden');speak('O ar lá fora parece bom hoje.','Ela caminha até o jardim.');return;}
+  if(place==='garden'&&y>H*.78){setPlace('outside');speak('Acho que vou dar uma volta.','Ela segue pelo caminho entre as árvores.');return;}
+  if(place==='outside'&&x>W*.78&&y>H*.35&&y<H*.72){setPlace('chapel');speak('Aqui dentro é tão quietinho.','A pequena igreja tem cheiro de madeira e chuva.');return;}
+  if(place==='outside'&&x<W*.4&&y>H*.3&&y<H*.62){setPlace('living');return;}
+  moveGirlTo(x,y);
+});
+
 const dialog=document.getElementById('dialog'),line=document.getElementById('line'),sub=document.getElementById('subline');
 function speak(a,b='A chuva preenche o silêncio por alguns instantes.'){line.textContent=a;sub.textContent=b;dialog.classList.remove('hidden')}
 document.getElementById('closeDialog').onclick=()=>dialog.classList.add('hidden');
@@ -139,12 +209,14 @@ document.getElementById('closeModal').onclick=()=>document.getElementById('modal
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('mundo-'+k))??d}catch{return d}},put=(k,v)=>localStorage.setItem('mundo-'+k,JSON.stringify(v));
 document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
 function act(a){
-if(a==='talk'){girl.tx=W*.5;girl.ty=H*.7;speak('Ah... você veio. Eu estava aqui ouvindo a chuva. Tem dias em que meus pensamentos fazem mais barulho do que ela.','Ela se aproxima devagar, sem pressa.');}
-if(a==='sleep'){speak('Ainda não consegui dormir. Minha cabeça continua passeando por lugares que eu queria deixar quietos.','Você pode ficar aqui com ela, colocar sons e conversar baixinho.');}
-if(a==='memories'){let m=get('memories',[]);openModal('O mundo das memórias','<p class="muted">Este cantinho aparece quando a noite chega. As palavras que você guardar poderão ser revisitadas aqui.</p><textarea id="memoryText" placeholder="Escreva uma frase que ela possa guardar..."></textarea><div class="row"><button id="saveMemory">Guardar memória</button></div><div id="memoryList"></div>');renderMemories(m);}
-if(a==='plans'){let p=get('plans',[]);openModal('O quarto dos planos','<p class="muted">Papéis antigos se acumulam pelo chão. Um plano esquecido ainda pode ser encontrado e retomado.</p><input id="planTitle" placeholder="Nome do plano"><textarea id="planDesc" placeholder="O que você gostaria de fazer?"></textarea><div class="row"><button id="addPlan">Adicionar plano</button></div><div id="planList"></div>');renderPlans(p);}
-if(a==='garden'){let n=get('hearts',0);openModal('O jardim dos pequenos corações','<p class="muted">Pequenas alegrias também merecem um lugar para crescer.</p><p>♥ Corações plantados: <b>'+n+'</b></p><input id="heartNote" placeholder="Uma pequena coisa boa de hoje..."><div class="row"><button id="plant">Plantar um coração</button></div><div id="heartList"></div>');document.getElementById('plant').onclick=()=>{let h=get('heartNotes',[]);h.push(document.getElementById('heartNote').value||'Uma alegria sem nome');put('heartNotes',h);put('hearts',h.length);act('garden')};document.getElementById('heartList').innerHTML=get('heartNotes',[]).map(x=>'<div class="paper">♥ '+escapeHtml(x)+'</div>').join('');}
-if(a==='draw'){openModal('Uma folha para desenhar','<p class="muted">Desenhe com o dedo. Quando terminar, guarde sua criação no quarto.</p><canvas id="draw" width="700" height="360"></canvas><div class="row"><button id="clearDraw">Apagar</button><button id="saveDraw">Guardar desenho</button></div><div id="drawList"></div>');setupDraw();}
+if(a==='talk'){let lines={bedroom:'Você voltou... Eu estava olhando a chuva pela janela. Tem dias em que gosto de ficar aqui, sem precisar explicar nada.',living:'Sente aqui comigo um pouquinho? Não precisamos conversar o tempo todo.',garden:'Olha, uma flor nasceu aqui. Gosto quando as coisas pequenas encontram um jeito de continuar.',outside:'Eu gosto de caminhar sem saber exatamente onde vou chegar.',chapel:'Aqui meus pensamentos parecem falar mais baixinho.'};speak(lines[place]||'Eu gosto quando você fica por perto.');return;}
+
+
+if(a==='sleep'){setPlace('bedroom');speak('Ainda não consegui dormir. Minha cabeça continua passeando por lugares que eu queria deixar quietos.','Você pode ficar aqui com ela, colocar sons e conversar baixinho.');}
+if(a==='memories'){setPlace('bedroom');let m=get('memories',[]);openModal('O mundo das memórias','<p class="muted">Este cantinho aparece quando a noite chega. As palavras que você guardar poderão ser revisitadas aqui.</p><textarea id="memoryText" placeholder="Escreva uma frase que ela possa guardar..."></textarea><div class="row"><button id="saveMemory">Guardar memória</button></div><div id="memoryList"></div>');renderMemories(m);}
+if(a==='plans'){setPlace('bedroom');let p=get('plans',[]);openModal('O quarto dos planos','<p class="muted">Papéis antigos se acumulam pelo chão. Um plano esquecido ainda pode ser encontrado e retomado.</p><input id="planTitle" placeholder="Nome do plano"><textarea id="planDesc" placeholder="O que você gostaria de fazer?"></textarea><div class="row"><button id="addPlan">Adicionar plano</button></div><div id="planList"></div>');renderPlans(p);}
+if(a==='garden'){setPlace('garden');let n=get('hearts',0);openModal('O jardim dos pequenos corações','<p class="muted">Pequenas alegrias também merecem um lugar para crescer.</p><p>♥ Corações plantados: <b>'+n+'</b></p><input id="heartNote" placeholder="Uma pequena coisa boa de hoje..."><div class="row"><button id="plant">Plantar um coração</button></div><div id="heartList"></div>');document.getElementById('plant').onclick=()=>{let h=get('heartNotes',[]);h.push(document.getElementById('heartNote').value||'Uma alegria sem nome');put('heartNotes',h);put('hearts',h.length);act('garden')};document.getElementById('heartList').innerHTML=get('heartNotes',[]).map(x=>'<div class="paper">♥ '+escapeHtml(x)+'</div>').join('');}
+if(a==='draw'){setPlace('bedroom');openModal('Uma folha para desenhar','<p class="muted">Desenhe com o dedo. Quando terminar, guarde sua criação no quarto.</p><canvas id="draw" width="700" height="360"></canvas><div class="row"><button id="clearDraw">Apagar</button><button id="saveDraw">Guardar desenho</button></div><div id="drawList"></div>');setupDraw();}
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderMemories(m){document.getElementById('memoryList').innerHTML=m.map(x=>'<div class="paper">'+escapeHtml(x)+'</div>').join('')||'<p class="muted">Ainda não há frases guardadas.</p>';document.getElementById('saveMemory').onclick=()=>{let v=document.getElementById('memoryText').value.trim();if(v){m.push(v);put('memories',m);renderMemories(m);document.getElementById('memoryText').value='';}}}

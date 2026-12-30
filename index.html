@@ -205,7 +205,12 @@ function drawRoom(){
   else if(place==='living')roomLiving();
   else if(place==='garden')roomGarden();
   else if(place==='outside')roomOutside();
-  else roomChapel();
+  else if(place==='chapel')roomChapel();
+  else if(place==='kitchen')roomKitchen();
+  else if(place==='study')roomStudy();
+  else if(place==='bathroom')roomBathroom();
+  else if(place==='memory')roomMemory();
+  else roomBed();
 }
 function moveGirlTo(x,y){girl.tx=Math.max(25,Math.min(W-25,x));girl.ty=Math.max(H*.22,Math.min(H-35,y));facing=x<girl.x?'left':x>girl.x?'right':'down';}
 function setPlace(p){
@@ -228,7 +233,11 @@ function frame(t){
       living:[[.2,.72],[.52,.7],[.78,.42],[.7,.75]],
       garden:[[.2,.58],[.48,.5],[.76,.45],[.5,.78]],
       outside:[[.2,.68],[.48,.62],[.78,.68],[.55,.4]],
-      chapel:[[.3,.72],[.5,.58],[.7,.72]]
+      chapel:[[.3,.72],[.5,.58],[.7,.72]],
+      kitchen:[[.3,.48],[.5,.7],[.75,.55]],
+      study:[[.35,.5],[.55,.58],[.7,.75]],
+      bathroom:[[.3,.65],[.6,.5],[.75,.75]],
+      memory:[[.3,.5],[.55,.7],[.7,.5]]
     }[place];
     let target=spots[Math.floor(Math.random()*spots.length)];moveGirlTo(W*target[0],H*target[1]);nextWander=roomClock+240+Math.random()*260;
   }

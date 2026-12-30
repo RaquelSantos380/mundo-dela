@@ -1,0 +1,16 @@
+{
+  "name": "mundo-dela",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Um pequeno mundo de companhia em pixel art",
+  "scripts": {
+    "build": "echo 'Assets prontos para Capacitor'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}

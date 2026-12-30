@@ -12,9 +12,13 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 .top{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
 .brand{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#c2c8d4;text-shadow:0 2px 8px #000}
 .pill,button{font:inherit;color:var(--ink);background:#101827df;border:1px solid #526074;border-radius:8px;padding:9px 12px;cursor:pointer}
+#sound{opacity:.38;background:#111a2a66;border-color:#aebbd022;backdrop-filter:blur(5px);font-size:12px;padding:7px 10px;transition:opacity .3s}#sound:hover{opacity:.9}
 button:hover{background:#263348}button:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
-.actions{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:7px;flex-wrap:wrap;justify-content:center;width:min(96%,720px)}
-.actions button{font-size:13px;background:#111a29eF;backdrop-filter:blur(8px)}
+.actions{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:5px;flex-wrap:wrap;justify-content:center;width:min(96%,720px);opacity:.34;transition:opacity .45s ease;}
+.actions:hover,.actions:focus-within,.actions.revealed{opacity:.88}
+.actions button{font-size:12px;padding:7px 10px;background:#0d1728a8;border:1px solid #aebbd022;color:#d7dce5a8;backdrop-filter:blur(5px);border-radius:20px;box-shadow:0 2px 12px #0002}
+.actions button:hover{background:#24324888;color:#fff;border-color:#d4dbe344}
+
 .note{position:absolute;left:50%;top:17%;transform:translateX(-50%);width:min(90%,440px);text-align:center;color:#e5e4e4;text-shadow:0 2px 8px #000;pointer-events:none;font-style:italic}
 .dialog{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);width:min(92%,470px);padding:16px 18px;background:#101827ed;border:1px solid #526074;border-radius:12px;box-shadow:0 12px 45px #0009}
 .dialog p{margin:0 0 10px;line-height:1.55}.dialog small{color:#aeb7c6}
@@ -23,7 +27,7 @@ button:hover{background:#263348}button:focus-visible{outline:2px solid var(--war
 h2{font-weight:normal;margin:0 0 8px;color:#f0dfc7}label{display:block;color:#b9c1cf;font-size:13px;margin:12px 0 5px}input,textarea{width:100%;padding:10px;border:1px solid #526074;border-radius:7px;background:#0b1220;color:#eee;font:inherit}textarea{min-height:74px;resize:vertical}
 .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}.paper{padding:10px;margin:8px 0;background:#d1c6aa;color:#342f2b;border-radius:3px;font:13px Georgia;box-shadow:2px 3px 0 #0005}.muted{color:#9da4b5;font-size:13px;line-height:1.5}
 #draw{width:100%;height:240px;background:#f1eee5;touch-action:none;border-radius:6px;image-rendering:pixelated}
-@media(max-width:520px){.actions{bottom:10px}.actions button{padding:8px;font-size:12px}.top{top:10px}.note{top:15%}}
+@media(max-width:520px){.actions{bottom:13px;gap:4px}.actions button{padding:6px 9px;font-size:11px}.top{top:10px}.note{top:15%}}
 </style></head>
 <body><main id="game"><canvas id="scene"></canvas><div class="vignette"></div>
 <div class="top"><div class="brand">um lugar para ficar</div><button id="sound" aria-label="Ativar sons">♪ Som desligado</button></div>
@@ -46,14 +50,35 @@ rect(x-15,y-18+bob,30,17,'#30394b');rect(x-12,y-26+bob,24,15,'#3c4658'); // hood
 rect(x-8,y-23+bob,16,10,'#6b554d');rect(x-6,y-19+bob,3,3,'#e4d9c9');rect(x+3,y-19+bob,3,3,'#e4d9c9');
 rect(x-9,y-29+bob,18,5,'#252d3c');}
 function frame(t){ctx.clearRect(0,0,W,H);let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#111d31');sky.addColorStop(.62,'#243044');sky.addColorStop(1,'#182535');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-// distant hills and forest
-rect(0,H*.58,W,H*.42,'#172536');for(let i=0;i<18;i++){let x=i*W/17;let h=65+(i%4)*19;rect(x,H*.55-h,18,h,'#101d2a');rect(x-9,H*.55-h+22,36,22,'#142332');}
-rect(0,H*.75,W,H*.25,'#202c35');rect(0,H*.78,W,3,'#46515a'); // path
-ctx.fillStyle='#30363a';ctx.beginPath();ctx.moveTo(W*.42,H);ctx.lineTo(W*.58,H);ctx.lineTo(W*.53,H*.72);ctx.lineTo(W*.47,H*.72);ctx.closePath();ctx.fill();
-// house
-rect(W*.09,H*.46,150,120,'#182536');rect(W*.07,H*.42,190,20,'#0d1725');rect(W*.13,H*.5,42,48,'#d0a77a');rect(W*.135,H*.505,32,40,'#5b7180');rect(W*.2,H*.52,23,63,'#101a29');
-// lantern
-rect(W*.79,H*.55,5,55,'#4c4b4a');rect(W*.775,H*.53,30,25,'#b48c61');rect(W*.783,H*.54,14,12,'#f1c98d');
+// horizonte: lago escuro ao fundo e margem com árvores em camadas
+rect(0,H*.57,W,H*.43,'#172536');
+rect(0,H*.635,W,H*.365,'#111e2b');
+rect(0,H*.755,W,H*.245,'#1a2934');
+for(let layer=0;layer<3;layer++){
+  for(let i=0;i<25;i++){
+    let x=i*W/24+(layer%2)*11, base=H*(.61+layer*.045), h=(42+(i*17%58))*(layer===0?.8:1);
+    rect(x,base-h,13+layer*5,h,'#0d1926');
+    rect(x-7,base-h+16,27+layer*4,17+layer*3,'#122131');
+    rect(x-3,base-h+31,21+layer*3,14,'#101d2a');
+  }
+}
+// reflexos longos e discretos no lago
+for(let i=0;i<19;i++){let x=(i*71%W), y=H*.68+(i%5)*H*.045;rect(x,y,18+(i%4)*9,1,'#9aa8b51a');}
+// caminho de pedra conduzindo o olhar até a casa e a margem
+ctx.fillStyle='#343b3d';ctx.beginPath();ctx.moveTo(W*.39,H);ctx.lineTo(W*.61,H);ctx.lineTo(W*.535,H*.68);ctx.lineTo(W*.465,H*.68);ctx.closePath();ctx.fill();
+ctx.fillStyle='#59606422';ctx.beginPath();ctx.moveTo(W*.43,H);ctx.lineTo(W*.47,H*.7);ctx.lineTo(W*.49,H*.7);ctx.lineTo(W*.46,H);ctx.closePath();ctx.fill();
+// casa pequena na margem esquerda, com telhado e janela acesa
+rect(W*.105,H*.465,132,112,'#172333');
+ctx.fillStyle='#0b1421';ctx.beginPath();ctx.moveTo(W*.085,H*.47);ctx.lineTo(W*.17,H*.395);ctx.lineTo(W*.255,H*.47);ctx.closePath();ctx.fill();
+rect(W*.125,H*.505,34,43,'#c29b70');rect(W*.131,H*.511,22,31,'#607583');rect(W*.136,H*.516,12,21,'#b5a78b');
+rect(W*.195,H*.51,20,67,'#0d1724');rect(W*.195,H*.51,20,4,'#253143');
+// banco solitário perto da água
+rect(W*.65,H*.665,58,5,'#34414a');rect(W*.66,H*.67,5,17,'#202d38');rect(W*.70,H*.67,5,17,'#202d38');
+// poste de luz com halo quente
+let glow=ctx.createRadialGradient(W*.80,H*.565,2,W*.80,H*.565,70);glow.addColorStop(0,'#d7b27a2c');glow.addColorStop(1,'#d7b27a00');ctx.fillStyle=glow;ctx.fillRect(W*.7,H*.45,W*.2,H*.25);
+rect(W*.795,H*.56,4,53,'#4c4b4a');rect(W*.78,H*.535,31,23,'#a98762');rect(W*.787,H*.542,17,12,'#e8c58e');
+// pequenas pedras e vegetação em primeiro plano
+for(let i=0;i<34;i++){let x=(i*97%W),y=H*.84+(i%6)*H*.025;rect(x,y,3+(i%3),2,'#50606a55');}
 for(const d of rain){d.y+=d.v;d.x-=.7;if(d.y>H){d.y=-5;d.x=Math.random()*W;}rect(d.x,d.y,1,d.s,'#aabbd0a0');}
 girl.phase+=1;let dx=girl.tx-girl.x,dy=girl.ty-girl.y;girl.x+=Math.sign(dx)*Math.min(Math.abs(dx),.45);girl.y+=Math.sign(dy)*Math.min(Math.abs(dy),.35);
 drawGirl(girl.x,girl.y,t);

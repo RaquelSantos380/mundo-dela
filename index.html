@@ -48,6 +48,24 @@ function floorTexture(col1,col2){
   rect(0,0,W,H,col1);
   for(let i=0;i<210;i++){let x=(i*83+17)%W,y=(i*47+9)%H;px(x,y,2+(i%3),2,col2);}
 }
+function tree(x,y,s=1,kind=0){
+  const dark=kind?'#274a45':'#203d3d',mid=kind?'#477b68':'#386653',light=kind?'#8dbb7b':'#83a96d';
+  px(x-13*s,y+8*s,27*s,6*s,'#111a1b55');px(x-3*s,y-1*s,7*s,14*s,'#59483b');
+  px(x-17*s,y-17*s,34*s,24*s,dark);px(x-21*s,y-10*s,42*s,16*s,mid);
+  px(x-14*s,y-25*s,28*s,14*s,mid);px(x-9*s,y-29*s,18*s,8*s,light);
+  px(x-15*s,y-15*s,8*s,6*s,'#a4c77a');px(x+6*s,y-21*s,7*s,5*s,'#a4c77a');
+}
+function flower(x,y,col='#d9b777'){
+  px(x-2,y-1,4,4,'#e4c66e');px(x-6,y-4,4,4,col);px(x+2,y-4,4,4,col);px(x-6,y+2,4,4,col);px(x+2,y+2,4,4,col);
+}
+function house(x,y,s,roof){
+  px(x-47*s,y+30*s,96*s,12*s,'#17251f66');
+  px(x-41*s,y-5*s,82*s,39*s,'#d2c3a0');px(x-37*s,y-1*s,74*s,31*s,'#7c8a7c');
+  ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(x-53*s,y-10*s);ctx.lineTo(x,y-49*s);ctx.lineTo(x+53*s,y-10*s);ctx.closePath();ctx.fill();
+  px(x-49*s,y-12*s,98*s,13*s,roof);px(x-5*s,y-43*s,10*s,28*s,'#e0a36c');
+  px(x-31*s,y+1*s,25*s,16*s,'#263b49');px(x-28*s,y+4*s,19*s,10*s,'#8da9a5');
+  px(x+10*s,y+1*s,19*s,33*s,'#a65e46');px(x+14*s,y+5*s,11*s,24*s,'#33434a');px(x+22*s,y+18*s,3*s,3*s,'#e8c27c');
+}
 function drawSprite(x,y,t,dir='down'){
   const step=Math.sin(t*.012)*2, bob=Math.abs(Math.sin(t*.012))*1.2;
   // sombra no chão

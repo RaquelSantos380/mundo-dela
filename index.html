@@ -153,6 +153,53 @@ function roomChapel(){
   // velas
   px(W*.28,H*.25,5,22,'#d7c5a0');px(W*.7,H*.25,5,22,'#d7c5a0');px(W*.27,H*.21,7,6,'#f0c77e');px(W*.69,H*.21,7,6,'#f0c77e');
 }
+function roomKitchen(){
+  floorTexture('#55504a','#625b51');px(0,0,W,H*.15,'#29313b');px(0,H*.15,W,5,'#897c69');
+  // armários superiores e bancada
+  px(W*.08,H*.19,W*.84,H*.18,'#665342');px(W*.1,H*.21,W*.8,H*.13,'#9a8066');
+  for(let i=0;i<5;i++){px(W*(.12+i*.15),H*.22,W*.12,H*.105,'#75604e');px(W*(.13+i*.15),H*.23,W*.1,H*.085,'#92775e');}
+  // pia, torneira e fogão
+  px(W*.22,H*.25,W*.13,H*.05,'#9aa6a0');px(W*.27,H*.23,4,H*.04,'#c2c4ba');
+  px(W*.62,H*.25,W*.17,H*.07,'#30363c');for(let i=0;i<4;i++)px(W*(.65+(i%2)*.07),H*(.27+Math.floor(i/2)*.025),7,5,'#9c8b79');
+  // mesa, cadeiras e xícara
+  px(W*.31,H*.55,W*.38,H*.09,'#72533f');px(W*.34,H*.64,W*.035,H*.13,'#4b3930');px(W*.64,H*.64,W*.035,H*.13,'#4b3930');
+  px(W*.48,H*.52,W*.05,H*.04,'#d5c6aa');px(W*.56,H*.52,W*.04,H*.04,'#c0a77f');
+  // porta
+  px(W*.88,H*.68,W*.09,H*.3,'#493a35');px(W*.9,H*.7,W*.06,H*.27,'#795642');
+}
+function roomStudy(){
+  floorTexture('#41434a','#505158');px(0,0,W,H*.14,'#26303b');px(0,H*.14,W,6,'#786b5c');
+  // estante cheia de livros e caixas
+  px(W*.07,H*.19,W*.23,H*.58,'#59483b');for(let row=0;row<4;row++){px(W*.08,H*(.22+row*.13),W*.21,3,'#b18b63');for(let i=0;i<6;i++)px(W*(.09+i*.032),H*(.24+row*.13),5,H*.085,['#9a6557','#718078','#b6a078','#66778a'][i%4]);}
+  // mesa de escrita e luminária
+  px(W*.42,H*.35,W*.42,H*.09,'#765640');px(W*.45,H*.44,W*.035,H*.2,'#4b3a30');px(W*.78,H*.44,W*.035,H*.2,'#4b3a30');
+  px(W*.51,H*.31,W*.16,H*.04,'#e0d4bb');px(W*.54,H*.29,W*.1,H*.025,'#a68c6c');
+  px(W*.72,H*.27,W*.035,H*.08,'#d2b17e');px(W*.7,H*.25,W*.08,H*.025,'#e5c88e');
+  // papéis de planos espalhados no tapete
+  px(W*.33,H*.66,W*.4,H*.19,'#71675c');for(let i=0;i<6;i++){px(W*(.36+(i%3)*.11),H*(.69+Math.floor(i/3)*.07),W*.08,H*.045,'#c8bda6');px(W*(.37+(i%3)*.11),H*(.705+Math.floor(i/3)*.07),W*.05,2,'#8b857a');}
+}
+function roomBathroom(){
+  floorTexture('#596268','#6d7778');px(0,0,W,H*.15,'#2c3942');px(0,H*.15,W,5,'#a2a9a4');
+  // piso em ladrilhos
+  for(let x=0;x<W;x+=38)px(x,0,1,H,'#aab0aa22');for(let y=0;y<H;y+=38)px(0,y,W,1,'#aab0aa22');
+  // banheira e cortina
+  px(W*.08,H*.31,W*.38,H*.28,'#d0d0c5');px(W*.1,H*.34,W*.34,H*.22,'#8da7a7');px(W*.11,H*.35,W*.32,H*.19,'#b7ceca');
+  px(W*.11,H*.26,W*.32,4,'#a7a69d');for(let i=0;i<8;i++)px(W*(.12+i*.04),H*.27,2,H*.08,'#e4ddd0');
+  // pia, espelho e vaso
+  px(W*.62,H*.25,W*.22,H*.04,'#d2d1c7');px(W*.65,H*.18,W*.16,H*.07,'#8ca0a0');px(W*.7,H*.18,3,H*.07,'#c9d4d1');
+  px(W*.66,H*.57,W*.16,H*.15,'#d1d0c5');px(W*.69,H*.59,W*.1,H*.09,'#8fa5a4');
+  px(W*.86,H*.74,W*.08,H*.2,'#d2d0c6');
+}
+function roomMemory(){
+  floorTexture('#35343d','#45414b');px(0,0,W,H*.15,'#252a35');px(0,H*.15,W,5,'#77685e');
+  // parede com fotografias e bilhetes
+  for(let i=0;i<7;i++){let x=W*(.1+(i%4)*.2),y=H*(.22+Math.floor(i/4)*.19);px(x,y,W*.12,H*.13,'#c1b59d');px(x+4,y+4,W*.12-8,H*.13-8,['#52616a','#75636a','#68766c'][i%3]);px(x+8,y+8,W*.035,H*.025,'#d0bd9a');}
+  // mesa com caixa de lembranças
+  px(W*.22,H*.62,W*.56,H*.1,'#614b3e');px(W*.25,H*.72,W*.035,H*.12,'#45352d');px(W*.72,H*.72,W*.035,H*.12,'#45352d');
+  px(W*.43,H*.55,W*.17,H*.08,'#9b8060');px(W*.45,H*.56,W*.13,H*.05,'#c0a37a');
+  // luz morna
+  let g=ctx.createRadialGradient(W*.5,H*.36,3,W*.5,H*.36,W*.4);g.addColorStop(0,'#d5ad7530');g.addColorStop(1,'#d5ad7500');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+}
 function drawRoom(){
   if(place==='bedroom')roomBed();
   else if(place==='living')roomLiving();
@@ -163,9 +210,9 @@ function drawRoom(){
 function moveGirlTo(x,y){girl.tx=Math.max(25,Math.min(W-25,x));girl.ty=Math.max(H*.22,Math.min(H-35,y));facing=x<girl.x?'left':x>girl.x?'right':'down';}
 function setPlace(p){
   place=p;roomClock=0;
-  const positions={bedroom:[.52,.72],living:[.52,.73],garden:[.49,.7],outside:[.5,.68],chapel:[.5,.72]};
+  const positions={bedroom:[.52,.72],living:[.52,.73],garden:[.49,.7],outside:[.5,.68],chapel:[.5,.72],kitchen:[.5,.72],study:[.5,.72],bathroom:[.5,.72],memory:[.5,.72]};
   girl.x=girl.tx=W*positions[p][0];girl.y=girl.ty=H*positions[p][1];
-  const names={bedroom:'o quarto dela',living:'a sala',garden:'o jardim',outside:'lá fora',chapel:'a pequena igreja'};
+  const names={bedroom:'o quarto dela',living:'a sala',garden:'o jardim',outside:'lá fora',chapel:'a pequena igreja',kitchen:'a cozinha',study:'o quarto dos planos',bathroom:'o banheiro',memory:'o cantinho das memórias'};
   document.querySelector('.brand').textContent='um lugar para ficar · '+names[p];
 }
 function frame(t){
@@ -194,10 +241,20 @@ canvas.addEventListener('pointerdown',e=>{
   const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
   // passagens discretas nas bordas e objetos que chamam a atenção
   if(place==='bedroom'&&x>W*.86&&y>H*.6){setPlace('living');speak('Vou só até a sala um pouquinho.','Ela abre a porta e sai do quarto.');return;}
+  if(place==='bedroom'&&x<W*.18&&y>H*.58){setPlace('bathroom');return;}
+  if(place==='bedroom'&&x>W*.58&&y>H*.52&&y<H*.72){setPlace('study');return;}
   if(place==='living'&&x>W*.86&&y>H*.7){setPlace('garden');speak('O ar lá fora parece bom hoje.','Ela caminha até o jardim.');return;}
+  if(place==='living'&&x<W*.2&&y>H*.6){setPlace('bedroom');return;}
+  if(place==='living'&&x>W*.4&&y<H*.22){setPlace('kitchen');return;}
   if(place==='garden'&&y>H*.78){setPlace('outside');speak('Acho que vou dar uma volta.','Ela segue pelo caminho entre as árvores.');return;}
+  if(place==='garden'&&x<W*.15&&y<H*.25){setPlace('living');return;}
   if(place==='outside'&&x>W*.78&&y>H*.35&&y<H*.72){setPlace('chapel');speak('Aqui dentro é tão quietinho.','A pequena igreja tem cheiro de madeira e chuva.');return;}
   if(place==='outside'&&x<W*.4&&y>H*.3&&y<H*.62){setPlace('living');return;}
+  if(place==='chapel'&&y>H*.82){setPlace('outside');return;}
+  if(place==='kitchen'&&y>H*.8){setPlace('living');return;}
+  if(place==='study'&&x>W*.85&&y>H*.5){setPlace('bedroom');return;}
+  if(place==='bathroom'&&y>H*.82){setPlace('bedroom');return;}
+  if(place==='memory'&&y>H*.82){setPlace('study');return;}
   moveGirlTo(x,y);
 });
 

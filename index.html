@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Um lugar para ficar</title>
+<style>
+:root{--ink:#d7d8df;--muted:#9da4b5;--panel:#111827eF;--line:#384253;--warm:#e7c9a0}
+*{box-sizing:border-box}body{margin:0;background:#090f1b;color:var(--ink);font:15px Georgia,serif;overflow:hidden}
+#game{position:relative;width:100vw;height:100dvh;min-height:480px;background:#101b2b;overflow:hidden}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 30%,#050914a8 100%)}
+.top{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
+.brand{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#c2c8d4;text-shadow:0 2px 8px #000}
+.pill,button{font:inherit;color:var(--ink);background:#101827df;border:1px solid #526074;border-radius:8px;padding:9px 12px;cursor:pointer}
+button:hover{background:#263348}button:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+.actions{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:7px;flex-wrap:wrap;justify-content:center;width:min(96%,720px)}
+.actions button{font-size:13px;background:#111a29eF;backdrop-filter:blur(8px)}
+.note{position:absolute;left:50%;top:17%;transform:translateX(-50%);width:min(90%,440px);text-align:center;color:#e5e4e4;text-shadow:0 2px 8px #000;pointer-events:none;font-style:italic}
+.dialog{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);width:min(92%,470px);padding:16px 18px;background:#101827ed;border:1px solid #526074;border-radius:12px;box-shadow:0 12px 45px #0009}
+.dialog p{margin:0 0 10px;line-height:1.55}.dialog small{color:#aeb7c6}
+.hidden{display:none!important}.modal{position:absolute;inset:0;background:#050914b8;display:grid;place-items:center;padding:16px}
+.sheet{width:min(94vw,520px);max-height:88dvh;overflow:auto;background:#121b2a;border:1px solid #526074;border-radius:14px;padding:18px;box-shadow:0 20px 70px #000b}
+h2{font-weight:normal;margin:0 0 8px;color:#f0dfc7}label{display:block;color:#b9c1cf;font-size:13px;margin:12px 0 5px}input,textarea{width:100%;padding:10px;border:1px solid #526074;border-radius:7px;background:#0b1220;color:#eee;font:inherit}textarea{min-height:74px;resize:vertical}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}.paper{padding:10px;margin:8px 0;background:#d1c6aa;color:#342f2b;border-radius:3px;font:13px Georgia;box-shadow:2px 3px 0 #0005}.muted{color:#9da4b5;font-size:13px;line-height:1.5}
+#draw{width:100%;height:240px;background:#f1eee5;touch-action:none;border-radius:6px;image-rendering:pixelated}
+@media(max-width:520px){.actions{bottom:10px}.actions button{padding:8px;font-size:12px}.top{top:10px}.note{top:15%}}
+</style></head>
+<body><main id="game"><canvas id="scene"></canvas><div class="vignette"></div>
+<div class="top"><div class="brand">um lugar para ficar</div><button id="sound" aria-label="Ativar sons">♪ Som desligado</button></div>
+<div class="note" id="weatherText">A chuva continua caindo, mesmo quando ninguém está olhando.</div>
+<div class="actions">
+<button data-act="talk">Conversar</button><button data-act="garden">Jardim</button><button data-act="plans">Planos</button><button data-act="draw">Desenhar</button><button data-act="memories">Memórias</button><button data-act="sleep">Descansar</button>
+</div><div id="dialog" class="dialog hidden"><p id="line"></p><small id="subline"></small><div class="row"><button id="closeDialog">Ficar em silêncio</button></div></div>
+<div id="modal" class="modal hidden"><section class="sheet"><h2 id="modalTitle"></h2><div id="modalBody"></div><div class="row"><button id="closeModal">Fechar</button></div></section></div>
+</main>
+<script>
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');let W=960,H=540, girl={x:480,y:385,tx:480,ty:385,phase:0}, rain=[],last=0,sceneTime=0;
+function resize(){const r=canvas.getBoundingClientRect();canvas.width=Math.max(480,Math.floor(r.width*.75));canvas.height=Math.max(320,Math.floor(r.height*.75));W=canvas.width;H=canvas.height;rain=Array.from({length:150},()=>({x:Math.random()*W,y:Math.random()*H,s:2+Math.random()*4,v:2+Math.random()*3}));}
+window.addEventListener('resize',resize);resize();
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function drawGirl(x,y,t){let bob=Math.sin(t*.003)*1.4; // shadow
+rect(x-14,y+21,28,5,'#080d16aa'); // legs
+rect(x-8,y+10+bob,6,13,'#252b3b');rect(x+2,y+10+bob,6,13,'#252b3b');
+rect(x-12,y-9+bob,24,24,'#252c3d'); // hoodie
+rect(x-15,y-18+bob,30,17,'#30394b');rect(x-12,y-26+bob,24,15,'#3c4658'); // hood
+rect(x-8,y-23+bob,16,10,'#6b554d');rect(x-6,y-19+bob,3,3,'#e4d9c9');rect(x+3,y-19+bob,3,3,'#e4d9c9');
+rect(x-9,y-29+bob,18,5,'#252d3c');}
+function frame(t){ctx.clearRect(0,0,W,H);let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#111d31');sky.addColorStop(.62,'#243044');sky.addColorStop(1,'#182535');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+// distant hills and forest
+rect(0,H*.58,W,H*.42,'#172536');for(let i=0;i<18;i++){let x=i*W/17;let h=65+(i%4)*19;rect(x,H*.55-h,18,h,'#101d2a');rect(x-9,H*.55-h+22,36,22,'#142332');}
+rect(0,H*.75,W,H*.25,'#202c35');rect(0,H*.78,W,3,'#46515a'); // path
+ctx.fillStyle='#30363a';ctx.beginPath();ctx.moveTo(W*.42,H);ctx.lineTo(W*.58,H);ctx.lineTo(W*.53,H*.72);ctx.lineTo(W*.47,H*.72);ctx.closePath();ctx.fill();
+// house
+rect(W*.09,H*.46,150,120,'#182536');rect(W*.07,H*.42,190,20,'#0d1725');rect(W*.13,H*.5,42,48,'#d0a77a');rect(W*.135,H*.505,32,40,'#5b7180');rect(W*.2,H*.52,23,63,'#101a29');
+// lantern
+rect(W*.79,H*.55,5,55,'#4c4b4a');rect(W*.775,H*.53,30,25,'#b48c61');rect(W*.783,H*.54,14,12,'#f1c98d');
+for(const d of rain){d.y+=d.v;d.x-=.7;if(d.y>H){d.y=-5;d.x=Math.random()*W;}rect(d.x,d.y,1,d.s,'#aabbd0a0');}
+girl.phase+=1;let dx=girl.tx-girl.x,dy=girl.ty-girl.y;girl.x+=Math.sign(dx)*Math.min(Math.abs(dx),.45);girl.y+=Math.sign(dy)*Math.min(Math.abs(dy),.35);
+drawGirl(girl.x,girl.y,t);
+requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+const dialog=document.getElementById('dialog'),line=document.getElementById('line'),sub=document.getElementById('subline');
+function speak(a,b='A chuva preenche o silêncio por alguns instantes.'){line.textContent=a;sub.textContent=b;dialog.classList.remove('hidden')}
+document.getElementById('closeDialog').onclick=()=>dialog.classList.add('hidden');
+function openModal(title,html){document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').innerHTML=html;document.getElementById('modal').classList.remove('hidden')}
+document.getElementById('closeModal').onclick=()=>document.getElementById('modal').classList.add('hidden');
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('mundo-'+k))??d}catch{return d}},put=(k,v)=>localStorage.setItem('mundo-'+k,JSON.stringify(v));
+document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
+function act(a){
+if(a==='talk'){girl.tx=W*.5;girl.ty=H*.7;speak('Ah... você veio. Eu estava aqui ouvindo a chuva. Tem dias em que meus pensamentos fazem mais barulho do que ela.','Ela se aproxima devagar, sem pressa.');}
+if(a==='sleep'){speak('Ainda não consegui dormir. Minha cabeça continua passeando por lugares que eu queria deixar quietos.','Você pode ficar aqui com ela, colocar sons e conversar baixinho.');}
+if(a==='memories'){let m=get('memories',[]);openModal('O mundo das memórias','<p class="muted">Este cantinho aparece quando a noite chega. As palavras que você guardar poderão ser revisitadas aqui.</p><textarea id="memoryText" placeholder="Escreva uma frase que ela possa guardar..."></textarea><div class="row"><button id="saveMemory">Guardar memória</button></div><div id="memoryList"></div>');renderMemories(m);}
+if(a==='plans'){let p=get('plans',[]);openModal('O quarto dos planos','<p class="muted">Papéis antigos se acumulam pelo chão. Um plano esquecido ainda pode ser encontrado e retomado.</p><input id="planTitle" placeholder="Nome do plano"><textarea id="planDesc" placeholder="O que você gostaria de fazer?"></textarea><div class="row"><button id="addPlan">Adicionar plano</button></div><div id="planList"></div>');renderPlans(p);}
+if(a==='garden'){let n=get('hearts',0);openModal('O jardim dos pequenos corações','<p class="muted">Pequenas alegrias também merecem um lugar para crescer.</p><p>♥ Corações plantados: <b>'+n+'</b></p><input id="heartNote" placeholder="Uma pequena coisa boa de hoje..."><div class="row"><button id="plant">Plantar um coração</button></div><div id="heartList"></div>');document.getElementById('plant').onclick=()=>{let h=get('heartNotes',[]);h.push(document.getElementById('heartNote').value||'Uma alegria sem nome');put('heartNotes',h);put('hearts',h.length);act('garden')};document.getElementById('heartList').innerHTML=get('heartNotes',[]).map(x=>'<div class="paper">♥ '+escapeHtml(x)+'</div>').join('');}
+if(a==='draw'){openModal('Uma folha para desenhar','<p class="muted">Desenhe com o dedo. Quando terminar, guarde sua criação no quarto.</p><canvas id="draw" width="700" height="360"></canvas><div class="row"><button id="clearDraw">Apagar</button><button id="saveDraw">Guardar desenho</button></div><div id="drawList"></div>');setupDraw();}
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderMemories(m){document.getElementById('memoryList').innerHTML=m.map(x=>'<div class="paper">'+escapeHtml(x)+'</div>').join('')||'<p class="muted">Ainda não há frases guardadas.</p>';document.getElementById('saveMemory').onclick=()=>{let v=document.getElementById('memoryText').value.trim();if(v){m.push(v);put('memories',m);renderMemories(m);document.getElementById('memoryText').value='';}}}
+function renderPlans(p){document.getElementById('planList').innerHTML=p.map((x,i)=>'<div class="paper"><b>'+escapeHtml(x.title)+'</b><p>'+escapeHtml(x.desc)+'</p><label><input type="checkbox" data-plan="'+i+'" '+(x.active?'checked':'')+' style="width:auto"> Esse ainda é meu plano</label></div>').join('')||'<p class="muted">Há espaço para planos novos... e para os antigos também.</p>';document.getElementById('addPlan').onclick=()=>{let title=document.getElementById('planTitle').value.trim();if(title){p.push({title,desc:document.getElementById('planDesc').value,active:true});put('plans',p);renderPlans(p)}};document.querySelectorAll('[data-plan]').forEach(c=>c.onchange=()=>{p[+c.dataset.plan].active=c.checked;put('plans',p);renderPlans(p)});}
+function setupDraw(){let c=document.getElementById('draw'),g=c.getContext('2d');g.fillStyle='#f1eee5';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#34333a';g.lineWidth=5;g.lineCap='round';let down=false;function pos(e){let r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}c.onpointerdown=e=>{down=true;c.setPointerCapture(e.pointerId);let [x,y]=pos(e);g.beginPath();g.moveTo(x,y)};c.onpointermove=e=>{if(!down)return;let [x,y]=pos(e);g.lineTo(x,y);g.stroke()};c.onpointerup=()=>down=false;document.getElementById('clearDraw').onclick=()=>{g.fillStyle='#f1eee5';g.fillRect(0,0,c.width,c.height)};document.getElementById('saveDraw').onclick=()=>{let d=get('drawings',[]);d.push(c.toDataURL());put('drawings',d);document.getElementById('drawList').innerHTML='<p class="muted">Seu desenho foi guardado no quarto. Ela vai poder observá-lo quando visitar esse espaço.</p>';speak('Você deixou um desenho aqui...','Ela se aproxima e observa em silêncio por um instante.');};}
+let audio=null,on=false;document.getElementById('sound').onclick=()=>{on=!on;document.getElementById('sound').textContent=on?'♪ Som ligado':'♪ Som desligado';if(on){audio=new(window.AudioContext||window.webkitAudioContext)();let buffer=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.18;let src=audio.createBufferSource();src.buffer=buffer;src.loop=true;let filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=900;let gain=audio.createGain();gain.gain.value=.055;src.connect(filter).connect(gain).connect(audio.destination);src.start();}else if(audio){audio.close();audio=null}};
+</script></body></html>
